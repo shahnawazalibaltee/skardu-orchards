@@ -4,6 +4,16 @@
    product cards, Grand-Cru sensory ledger, and Bateel-grade stationery studio.
    ========================================================================== */
 
+/* Crisp Lining Numerals for Serif Prices & Provenance Metrics */
+.tabular-nums,
+.pdp-price,
+.origin-fact__value,
+.cart-summary__total,
+.summary-line--total strong {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
 /* Warm Burgundy Editorial Text Selection */
 ::selection {
   background-color: rgba(84, 44, 44, 0.16);

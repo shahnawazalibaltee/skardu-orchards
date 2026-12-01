@@ -159,43 +159,10 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
                         <div class="pdp-notes-box__val">{{ product.tasting_notes }}</div>
                     </div>
 
-                    <p class="pdp-desc">{{ product.full_description }}</p>
+                    <p class="pdp-desc">{{ product.short_description }}</p>
 
-                    <!-- Single-Valley Provenance Passport -->
-                    <dl class="provenance-passport" aria-label="Harvest provenance passport">
-                        <div>
-                            <dt class="passport-cell__label">Origin Terrace</dt>
-                            <dd class="passport-cell__val">{{ product.origin }}</dd>
-                        </div>
-                        <div>
-                            <dt class="passport-cell__label">Harvest Window</dt>
-                            <dd class="passport-cell__val">{{ product.harvest_season || 'Seasonal Lot' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="passport-cell__label">Curing Method</dt>
-                            <dd class="passport-cell__val">High-Altitude Sun &amp; Air</dd>
-                        </div>
-                        <div>
-                            <dt class="passport-cell__label">Purity Guarantee</dt>
-                            <dd class="passport-cell__val">Zero Sulfur · Zero Glaze</dd>
-                        </div>
-                    </dl>
-
-                    <!-- Architectural Sensory Ledger -->
-                    <div class="sensory-ledger">
-                        <div class="sensory-ledger__heading">Sensory Characteristics</div>
-                        <div v-for="row in sensoryProfile" :key="row.label" class="sensory-row">
-                            <span>{{ row.label }}</span>
-                            <div class="sensory-track"><span class="sensory-fill" :style="{ width: row.pct + '%' }"></span></div>
-                            <span class="sensory-row__val">{{ row.note }}</span>
-                        </div>
-                    </div>
-
-                    <div v-if="product.attributes?.length" class="pdp-attributes">
-                        <span v-for="attr in product.attributes" :key="attr" class="pdp-attr-pill">{{ attr }}</span>
-                    </div>
-
-                    <div class="pdp-purchase-box">
+                    <!-- Above-the-Fold Pack Weight & Purchase Block -->
+                    <div class="pdp-purchase-box" style="margin-top: 1.5rem; padding-top: 1.25rem;">
                         <span class="pdp-purchase-label">Select Pack Weight</span>
                         <div class="variant-group">
                             <button
@@ -235,6 +202,42 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
                         >
                             Proceed Directly to Checkout
                         </button>
+                    </div>
+
+                    <p class="pdp-desc" style="margin-top: 1.65rem;">{{ product.full_description }}</p>
+
+                    <!-- Single-Valley Provenance Passport -->
+                    <dl class="provenance-passport" aria-label="Harvest provenance passport">
+                        <div>
+                            <dt class="passport-cell__label">Origin Terrace</dt>
+                            <dd class="passport-cell__val">{{ product.origin }}</dd>
+                        </div>
+                        <div>
+                            <dt class="passport-cell__label">Harvest Window</dt>
+                            <dd class="passport-cell__val">{{ product.harvest_season || 'Seasonal Lot' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="passport-cell__label">Curing Method</dt>
+                            <dd class="passport-cell__val">High-Altitude Sun &amp; Air</dd>
+                        </div>
+                        <div>
+                            <dt class="passport-cell__label">Purity Guarantee</dt>
+                            <dd class="passport-cell__val">Zero Sulfur · Zero Glaze</dd>
+                        </div>
+                    </dl>
+
+                    <!-- Architectural Sensory Ledger -->
+                    <div class="sensory-ledger">
+                        <div class="sensory-ledger__heading">Sensory Characteristics</div>
+                        <div v-for="row in sensoryProfile" :key="row.label" class="sensory-row">
+                            <span>{{ row.label }}</span>
+                            <div class="sensory-track"><span class="sensory-fill" :style="{ width: row.pct + '%' }"></span></div>
+                            <span class="sensory-row__val">{{ row.note }}</span>
+                        </div>
+                    </div>
+
+                    <div v-if="product.attributes?.length" class="pdp-attributes">
+                        <span v-for="attr in product.attributes" :key="attr" class="pdp-attr-pill">{{ attr }}</span>
                     </div>
 
                     <div class="pdp-accordion">

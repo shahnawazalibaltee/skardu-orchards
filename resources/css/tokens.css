@@ -1,0 +1,92 @@
+/* ==========================================================================
+   SKARDU ORCHARDS — DESIGN TOKENS
+   Anchored directly to the existing SKARDU ORCHARDS brand mark.
+   Primary Ink: #542C2C (Measured median from original tree emblem & wordmark)
+   ========================================================================== */
+
+:root {
+  /* Core Brand Palette */
+  --color-burgundy: #542C2C;
+  --color-burgundy-deep: #3B1D1D;
+  --color-burgundy-hover: #6A3737;
+  --color-burgundy-tint: rgba(84, 44, 44, 0.055);
+  --color-burgundy-tint-strong: rgba(84, 44, 44, 0.11);
+
+  /* Surfaces (Harmonized with logo medallion #ECEBE6 & linen backdrop #E7E0D5) */
+  --color-ivory: #F7F5F0;
+  --color-ivory-pure: #FCFBF8;
+  --color-ivory-medallion: #ECEBE6;
+  --color-cream: #EBE4D8;
+  --color-cream-soft: #F2EDE4;
+  --color-stone: #DFD7C8;
+
+  /* Organic Earth Accents */
+  --color-walnut: #6B5444;
+  --color-walnut-deep: #46352A;
+  --color-orchard-green: #4A5A46;
+  --color-orchard-green-tint: #E7ECE5;
+
+  /* Typography & Ink */
+  --color-charcoal: #23201E;
+  --color-charcoal-secondary: #534D47;
+  --color-charcoal-muted: #787068;
+  --color-on-dark: #F7F5F0;
+  --color-on-dark-muted: rgba(247, 245, 240, 0.72);
+  --color-on-dark-subtle: rgba(247, 245, 240, 0.45);
+
+  /* Architectural Rules & Borders (Hairline precision, no heavy shadows) */
+  --border-hairline: rgba(84, 44, 44, 0.14);
+  --border-medium: rgba(84, 44, 44, 0.28);
+  --border-strong: rgba(84, 44, 44, 0.55);
+  --border-on-dark: rgba(247, 245, 240, 0.18);
+
+  /* Typography Families */
+  --font-serif: 'Cormorant Garamond', 'Baskerville', 'Garamond', Georgia, serif;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Editorial Type Scale */
+  --text-xs: 0.72rem;      /* 11.5px — tracking labels, provenance coordinates */
+  --text-sm: 0.85rem;      /* 13.6px — metadata, nav links, captions */
+  --text-base: 0.98rem;    /* 15.7px — primary readable body copy */
+  --text-md: 1.125rem;     /* 18px   — editorial lead paragraphs */
+  --text-lg: 1.375rem;     /* 22px   — card titles, product names */
+  --text-xl: 1.85rem;      /* 29.6px — subsection headings */
+  --text-2xl: clamp(2.15rem, 3.4vw, 3.15rem); /* Section display headings */
+  --text-hero: clamp(2.65rem, 4.6vw, 4.35rem); /* Hero display headline */
+
+  /* Tracking & Leading */
+  --tracking-eyebrow: 0.17em;
+  --tracking-nav: 0.11em;
+  --tracking-display: -0.015em;
+  --leading-display: 1.07;
+  --leading-heading: 1.16;
+  --leading-body: 1.68;
+
+  /* Spacing Cadence */
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.875rem;
+  --space-md: 1.5rem;
+  --space-lg: 2.5rem;
+  --space-xl: 4rem;
+  --space-2xl: clamp(4.5rem, 7.5vw, 7.25rem);
+  --space-3xl: clamp(5.5rem, 9.5vw, 9rem);
+
+  /* Container & Grid Architecture */
+  --container-max: 1340px;
+  --container-narrow: 1020px;
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --header-height: 92px;
+  --announcement-height: 36px;
+
+  /* Restrained Geometry & Motion */
+  --radius-none: 0px;
+  --radius-subtle: 2px;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 220ms;
+  --duration-base: 380ms;
+  --duration-slow: 680ms;
+
+  /* Subtle Architectural Elevation (drawers/modals only) */
+  --shadow-drawer: -12px 0 40px rgba(35, 32, 30, 0.12);
+}

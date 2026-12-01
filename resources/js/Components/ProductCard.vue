@@ -1,0 +1,79 @@
+<script setup>
+import { computed, inject, ref } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import { formatPKR } from '../composables/useCurrency';
+
+const props = defineProps({
+    product: {
+        type: Object,
+        required: true,
+    },
+});
+
+const openCartDrawer = inject('openCartDrawer', null);
+const selectedIndex = ref(0);
+const adding = ref(false);
+
+const activeVariant = computed(() => props.product.variants[selectedIndex.value] || props.product.variants[0]);
+
+function addToBag() {
+    if (!activeVariant.value || !activeVariant.value.in_stock || adding.value) return;
+    adding.value = true;
+    router.post(
+        '/cart/items',
+        { variant_id: activeVariant.value.id, quantity: 1 },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                if (openCartDrawer) openCartDrawer();
+            },
+            onFinish: () => {
+                adding.value = false;
+            },
+        }
+    );
+}
+</script>
+
+<template>
+    <article class="product-card">
+        <Link :href="`/products/${product.slug}`" class="product-card__frame" :aria-label="`View ${product.name}`">
+            <img class="product-card__img" :src="product.image" :alt="product.alt" loading="lazy" width="600" height="800" />
+            <span v-if="product.badge" class="product-card__tag">{{ product.badge }}</span>
+        </Link>
+
+        <div class="product-card__body">
+            <span class="product-card__origin">{{ product.origin }}</span>
+            <h3 class="product-card__title">
+                <Link :href="`/products/${product.slug}`">{{ product.name }}</Link>
+            </h3>
+            <p class="product-card__notes">{{ product.tasting_notes }}</p>
+
+            <div class="product-card__controls">
+                <div class="variant-group" role="group" :aria-label="`Select pack size for ${product.name}`">
+                    <button
+                        v-for="(v, idx) in product.variants"
+                        :key="v.id"
+                        type="button"
+                        class="variant-btn"
+                        :class="{ 'is-selected': idx === selectedIndex }"
+                        :aria-pressed="idx === selectedIndex"
+                        @click="selectedIndex = idx"
+                    >
+                        {{ v.weight }}
+                    </button>
+                </div>
+
+                <button
+                    type="button"
+                    class="product-card__buy"
+                    :disabled="!activeVariant || !activeVariant.in_stock || adding"
+                    @click="addToBag"
+                >
+                    <span>{{ !activeVariant?.in_stock ? 'Out of Stock' : adding ? 'Adding...' : 'Add to Bag' }}</span>
+                    <span v-if="activeVariant" class="tabular-nums">{{ formatPKR(activeVariant.price) }}</span>
+                </button>
+            </div>
+        </div>
+    </article>
+</template>

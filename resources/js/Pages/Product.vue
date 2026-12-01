@@ -1,0 +1,213 @@
+<script setup>
+import { computed, inject, ref, watch } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import MainLayout from '../Layouts/MainLayout.vue';
+import ProductCard from '../Components/ProductCard.vue';
+import { formatPKR } from '../composables/useCurrency';
+
+defineOptions({ layout: MainLayout });
+
+const props = defineProps({
+    product: { type: Object, required: true },
+    relatedProducts: { type: Array, default: () => [] },
+});
+
+const openCartDrawer = inject('openCartDrawer', null);
+
+const activeImage = ref(props.product.image);
+const selectedIndex = ref(0);
+const qty = ref(1);
+const openAccordion = ref('ingredients');
+const submitting = ref(false);
+
+watch(() => props.product.id, () => {
+    activeImage.value = props.product.image;
+    selectedIndex.value = 0;
+    qty.value = 1;
+});
+
+const activeVariant = computed(() => props.product.variants[selectedIndex.value] || props.product.variants[0]);
+const lineTotal = computed(() => (activeVariant.value?.price || 0) * qty.value);
+
+function addToBag(goToCheckout = false) {
+    if (!activeVariant.value || !activeVariant.value.in_stock || submitting.value) return;
+    submitting.value = true;
+    router.post(
+        '/cart/items',
+        {
+            variant_id: activeVariant.value.id,
+            quantity: qty.value,
+            redirect_to_checkout: goToCheckout,
+        },
+        {
+            preserveScroll: !goToCheckout,
+            onSuccess: () => {
+                if (!goToCheckout && openCartDrawer) openCartDrawer();
+            },
+            onFinish: () => {
+                submitting.value = false;
+            },
+        }
+    );
+}
+
+function toggleAcc(key) {
+    openAccordion.value = openAccordion.value === key ? null : key;
+}
+</script>
+
+<template>
+    <Head :title="product.name">
+        <meta name="description" :content="product.short_description" />
+    </Head>
+
+    <section class="pdp-section">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <Link href="/">Home</Link><span>/</span>
+                <Link href="/shop">Shop All</Link><span>/</span>
+                <Link :href="product.category_slug === 'gift-collections' ? '/gifts' : `/collections/${product.category_slug}`">
+                    {{ product.category_name }}
+                </Link><span>/</span>
+                <span>{{ product.name }}</span>
+            </nav>
+
+            <div class="pdp-grid">
+                <div>
+                    <div class="pdp-gallery__main">
+                        <img :src="activeImage" :alt="product.alt" />
+                    </div>
+                    <div v-if="product.gallery && product.gallery.length > 1" class="pdp-gallery__thumbs">
+                        <button
+                            v-for="(src, idx) in product.gallery"
+                            :key="idx"
+                            type="button"
+                            class="pdp-thumb"
+                            :class="{ 'is-active': activeImage === src }"
+                            :aria-label="`View product photograph ${idx + 1}`"
+                            @click="activeImage = src"
+                        >
+                            <img :src="src" :alt="`${product.name} view ${idx + 1}`" />
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pdp-info">
+                    <span class="eyebrow"><span class="eyebrow__dot"></span><span>{{ product.origin }} · {{ product.harvest_season }}</span></span>
+                    <h1 class="pdp-title">{{ product.name }}</h1>
+                    <div v-if="product.local_name" class="pdp-local">{{ product.local_name }}</div>
+
+                    <div class="pdp-price-row">
+                        <div class="pdp-price tabular-nums">{{ formatPKR(activeVariant?.price) }}</div>
+                        <span class="pdp-availability" :style="activeVariant?.in_stock ? '' : 'color:var(--color-burgundy);'">
+                            <template v-if="!activeVariant?.in_stock">Currently Sold Out</template>
+                            <template v-else-if="activeVariant?.low_stock">Limited Stock ({{ activeVariant.stock }} Left)</template>
+                            <template v-else>In Season · Ready to Dispatch</template>
+                        </span>
+                    </div>
+
+                    <div class="pdp-notes-box">
+                        <div class="pdp-notes-box__label">Tasting Profile</div>
+                        <div class="pdp-notes-box__val">{{ product.tasting_notes }}</div>
+                    </div>
+
+                    <p class="pdp-desc">{{ product.full_description }}</p>
+
+                    <div v-if="product.attributes?.length" class="pdp-attributes">
+                        <span v-for="attr in product.attributes" :key="attr" class="pdp-attr-pill">{{ attr }}</span>
+                    </div>
+
+                    <div class="pdp-purchase-box">
+                        <span class="pdp-purchase-label">Select Pack Weight</span>
+                        <div class="variant-group">
+                            <button
+                                v-for="(v, idx) in product.variants"
+                                :key="v.id"
+                                type="button"
+                                class="variant-btn"
+                                :class="{ 'is-selected': idx === selectedIndex }"
+                                @click="selectedIndex = idx"
+                            >
+                                {{ v.weight }} · {{ formatPKR(v.price) }}
+                            </button>
+                        </div>
+
+                        <div class="pdp-buy-row">
+                            <div class="pdp-qty" aria-label="Quantity selector">
+                                <button type="button" @click="qty = Math.max(1, qty - 1)" aria-label="Decrease quantity">−</button>
+                                <span class="tabular-nums">{{ qty }}</span>
+                                <button type="button" @click="qty = Math.min(activeVariant?.stock || 20, qty + 1)" aria-label="Increase quantity">+</button>
+                            </div>
+                            <button
+                                type="button"
+                                class="btn btn--primary"
+                                :disabled="!activeVariant?.in_stock || submitting"
+                                @click="addToBag(false)"
+                            >
+                                {{ !activeVariant?.in_stock ? 'Out of Stock' : submitting ? 'Adding...' : `Add to Bag — ${formatPKR(lineTotal)}` }}
+                            </button>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="btn btn--outline"
+                            style="width: 100%; margin-top: 0.75rem;"
+                            :disabled="!activeVariant?.in_stock || submitting"
+                            @click="addToBag(true)"
+                        >
+                            Proceed Directly to Checkout
+                        </button>
+                    </div>
+
+                    <div class="pdp-accordion">
+                        <div class="accordion-item" :class="{ 'is-open': openAccordion === 'ingredients' }">
+                            <button type="button" class="accordion-trigger" @click="toggleAcc('ingredients')">
+                                <span>Ingredients &amp; Purity</span>
+                                <span class="accordion-trigger__icon">{{ openAccordion === 'ingredients' ? '−' : '+' }}</span>
+                            </button>
+                            <div class="accordion-panel"><p>{{ product.ingredients }}</p></div>
+                        </div>
+                        <div class="accordion-item" :class="{ 'is-open': openAccordion === 'pairing' }">
+                            <button type="button" class="accordion-trigger" @click="toggleAcc('pairing')">
+                                <span>Culinary Pairing Notes</span>
+                                <span class="accordion-trigger__icon">{{ openAccordion === 'pairing' ? '−' : '+' }}</span>
+                            </button>
+                            <div class="accordion-panel"><p>{{ product.pairing }}</p></div>
+                        </div>
+                        <div class="accordion-item" :class="{ 'is-open': openAccordion === 'storage' }">
+                            <button type="button" class="accordion-trigger" @click="toggleAcc('storage')">
+                                <span>Storage &amp; Freshness Care</span>
+                                <span class="accordion-trigger__icon">{{ openAccordion === 'storage' ? '−' : '+' }}</span>
+                            </button>
+                            <div class="accordion-panel"><p>{{ product.storage }}</p></div>
+                        </div>
+                        <div class="accordion-item" :class="{ 'is-open': openAccordion === 'shipping' }">
+                            <button type="button" class="accordion-trigger" @click="toggleAcc('shipping')">
+                                <span>Pakistan Dispatch &amp; Payment</span>
+                                <span class="accordion-trigger__icon">{{ openAccordion === 'shipping' ? '−' : '+' }}</span>
+                            </button>
+                            <div class="accordion-panel">
+                                <p>Packed in small batches and dispatched nationwide across Pakistan (3–5 working days to major cities). Cash on Delivery (COD) and Direct Bank Transfer / IBFT supported. Complimentary delivery on orders over PKR 6,000.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="editorial-band editorial-band--soft" aria-labelledby="related-heading">
+        <div class="container">
+            <div class="featured-topbar" style="border-bottom: none; margin-bottom: 2rem; padding-bottom: 0;">
+                <div>
+                    <span class="eyebrow">Pair Alongside</span>
+                    <h2 class="display-heading" id="related-heading" style="margin-top: 0.65rem;">From Neighbouring Valleys</h2>
+                </div>
+                <Link href="/shop" class="btn--ghost-link">View Complete Catalog →</Link>
+            </div>
+            <div class="product-grid">
+                <ProductCard v-for="rel in relatedProducts" :key="rel.id" :product="rel" />
+            </div>
+        </div>
+    </section>
+</template>

@@ -1,0 +1,117 @@
+<script setup>
+import { ref } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import MainLayout from '../Layouts/MainLayout.vue';
+import ProductCard from '../Components/ProductCard.vue';
+
+defineOptions({ layout: MainLayout });
+
+defineProps({
+    giftProducts: { type: Array, default: () => [] },
+});
+
+const submitted = ref(false);
+const form = useForm({
+    type: 'corporate_gift',
+    name: '',
+    organization: '',
+    email: '',
+    estimated_quantity: 25,
+    message: '',
+});
+
+function submitCorporate() {
+    submitted.value = false;
+    form.post('/inquiries', {
+        preserveScroll: true,
+        onSuccess: () => {
+            submitted.value = true;
+            form.reset('name', 'organization', 'email', 'message');
+        },
+    });
+}
+</script>
+
+<template>
+    <Head title="Gift Collections">
+        <meta name="description" content="Curated warm-ivory linen presentation gift boxes from SKARDU ORCHARDS featuring Baltistan dried apricots, mountain walnuts, mulberries, and sour cherries." />
+    </Head>
+
+    <section class="page-hero page-hero--burgundy">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <Link href="/">Home</Link><span>/</span><span>Gift Collections</span>
+            </nav>
+            <div class="page-hero__grid">
+                <div>
+                    <span class="eyebrow eyebrow--on-dark">Curated Presentation Boxes</span>
+                    <h1 class="page-hero__title">Gifts Rooted in <em>Origin</em> &amp; Restraint</h1>
+                </div>
+                <p class="page-hero__lead">
+                    Wrapped in matte warm-ivory linen bookcloth and finished with deep-burgundy grosgrain ribbon—each presentation box holds pure seasonal harvests alongside a printed Baltistan provenance ledger.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section class="editorial-band">
+        <div class="container">
+            <div class="shop-meta-bar">
+                <span class="eyebrow">Signature Presentation Sets</span>
+                <span>Complimentary printed gift note included at checkout</span>
+            </div>
+            <div class="shop-grid-3">
+                <ProductCard v-for="product in giftProducts" :key="product.id" :product="product" />
+            </div>
+        </div>
+    </section>
+
+    <section class="editorial-band editorial-band--cream" id="corporate-gifting">
+        <div class="container">
+            <div class="two-col-editorial">
+                <div>
+                    <span class="eyebrow">Corporate, Eid &amp; Diplomatic Gifting</span>
+                    <h2 class="display-heading" style="margin-top: 0.85rem;">Bespoke Editions for <em>Discerning</em> Hosts</h2>
+                    <div class="editorial-prose" style="margin-top: 1.35rem;">
+                        <p>Whether preparing Eid gifts for executive partners, welcoming guests at boutique properties, or marking family milestones, our gifting desk prepares custom-numbered batches with tailored message cards and multi-address dispatch across Pakistan.</p>
+                        <p>For orders of 15 boxes or more, we offer dedicated tasting samples, optional custom ribbon or belly-band sleeves, and coordinated scheduled delivery.</p>
+                    </div>
+                </div>
+
+                <div style="background: var(--color-ivory-pure); border: 1px solid var(--border-hairline); padding: clamp(1.5rem, 3vw, 2.5rem);">
+                    <h3 style="font-family: var(--font-serif); font-size: 1.65rem; margin-bottom: 1.25rem;">Request a Corporate Gifting Proposal</h3>
+                    <form class="form-grid" @submit.prevent="submitCorporate">
+                        <div class="form-field">
+                            <label class="form-label" for="cg-name">Full Name *</label>
+                            <input id="cg-name" v-model="form.name" class="form-input" type="text" required />
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="cg-org">Company / Organization</label>
+                            <input id="cg-org" v-model="form.organization" class="form-input" type="text" />
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="cg-email">Work Email *</label>
+                            <input id="cg-email" v-model="form.email" class="form-input" type="email" required />
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="cg-boxes">Estimated Quantity *</label>
+                            <input id="cg-boxes" v-model.number="form.estimated_quantity" class="form-input" type="number" min="10" required />
+                        </div>
+                        <div class="form-field form-field--full">
+                            <label class="form-label" for="cg-notes">Occasion, Delivery City &amp; Timeline *</label>
+                            <textarea id="cg-notes" v-model="form.message" class="form-textarea" required placeholder="e.g., Eid gifting, 40 Harvest Boxes delivered to Islamabad & Lahore..."></textarea>
+                        </div>
+                        <div class="form-field form-field--full">
+                            <button type="submit" class="btn btn--primary" style="width: 100%;" :disabled="form.processing">
+                                {{ form.processing ? 'Submitting...' : 'Submit Gifting Inquiry' }}
+                            </button>
+                        </div>
+                    </form>
+                    <div class="form-notice" :class="{ 'is-visible': submitted }" role="status">
+                        Thank you — your bespoke gifting inquiry has been logged in our desk. We respond within one working day.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</template>

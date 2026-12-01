@@ -1,0 +1,96 @@
+<script setup>
+import { Head, Link } from '@inertiajs/vue3';
+import MainLayout from '../Layouts/MainLayout.vue';
+import { formatPKR } from '../composables/useCurrency';
+
+defineOptions({ layout: MainLayout });
+
+defineProps({
+    order: { type: Object, required: true },
+});
+
+function printReceipt() {
+    window.print();
+}
+</script>
+
+<template>
+    <Head :title="`Order ${order.order_number}`" />
+
+    <section class="editorial-band">
+        <div class="container">
+            <div class="receipt-card">
+                <div class="receipt-header">
+                    <img src="/assets/brand/logo-emblem.png" alt="SKARDU ORCHARDS Emblem" width="58" height="58" style="margin: 0 auto 1rem;" />
+                    <span class="eyebrow"><span class="eyebrow__dot"></span><span>Order Received · {{ order.order_number }}</span></span>
+                    <h1 class="display-heading" style="margin-top: 0.75rem;">Thank You, {{ order.customer_name }}</h1>
+                    <p style="color: var(--color-charcoal-secondary); margin-top: 0.65rem;">
+                        Your harvest order has been confirmed in our MySQL ledger and assigned reference {{ order.order_number }}.
+                    </p>
+                </div>
+
+                <div class="receipt-meta-grid">
+                    <div>
+                        <div class="category-spec__label">Order Reference</div>
+                        <div style="margin-top: 0.35rem; font-weight: 500;">{{ order.order_number }}</div>
+                        <div style="font-size: 0.8rem; color: var(--color-walnut);">{{ order.placed_at }}</div>
+                    </div>
+                    <div>
+                        <div class="category-spec__label">Deliver To</div>
+                        <div style="margin-top: 0.35rem; font-size: 0.9rem; line-height: 1.5;">
+                            {{ order.shipping_address }}<br />
+                            {{ order.shipping_city }}, {{ order.shipping_province }}<br />
+                            {{ order.customer_phone }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="category-spec__label">Payment &amp; Status</div>
+                        <div style="margin-top: 0.35rem; font-weight: 500;">{{ order.payment_method_name }}</div>
+                        <div style="font-size: 0.8rem; color: var(--color-orchard-green); margin-top: 0.2rem;">{{ order.order_status }}</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 1.5rem; padding: 1.15rem 1.35rem; background: var(--color-cream-soft); border-left: 2px solid var(--color-burgundy); font-size: 0.88rem; line-height: 1.65; color: var(--color-charcoal-secondary);">
+                    <strong style="color: var(--color-burgundy); display: block; margin-bottom: 0.25rem;">Next Step — {{ order.payment_method_name }}</strong>
+                    {{ order.payment_instructions }}
+                </div>
+
+                <div v-if="order.gift_note" style="margin-top: 1rem; font-size: 0.88rem; color: var(--color-walnut);">
+                    <strong>Included Gift Note:</strong> “{{ order.gift_note }}”
+                </div>
+
+                <div class="editorial-table-wrap">
+                    <table class="editorial-table">
+                        <thead>
+                            <tr><th>Harvest Item</th><th>Qty</th><th style="text-align: right;">Line Total</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="item in order.items" :key="item.sku">
+                                <td>
+                                    <strong>{{ item.product_name }}</strong>
+                                    <div style="font-size: 0.78rem; color: var(--color-walnut);">{{ item.weight_label }} · {{ item.origin_snapshot }}</div>
+                                </td>
+                                <td class="tabular-nums">{{ item.quantity }}</td>
+                                <td class="tabular-nums" style="text-align: right;">{{ formatPKR(item.line_total_pkr) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="max-width: 340px; margin-left: auto; margin-top: 1.5rem;">
+                    <div class="summary-line"><span>Subtotal</span><span class="tabular-nums">{{ formatPKR(order.subtotal_pkr) }}</span></div>
+                    <div class="summary-line"><span>Delivery</span><span class="tabular-nums">{{ order.shipping_pkr === 0 ? 'Complimentary' : formatPKR(order.shipping_pkr) }}</span></div>
+                    <div class="summary-line summary-line--total"><span>Total</span><strong class="tabular-nums">{{ formatPKR(order.total_pkr) }}</strong></div>
+                </div>
+
+                <div style="margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--border-hairline); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;">
+                    <button type="button" class="btn btn--outline" @click="printReceipt">Print Receipt</button>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.85rem;">
+                        <Link href="/account" class="btn btn--outline">View in Account</Link>
+                        <Link href="/shop" class="btn btn--primary">Continue Shopping</Link>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</template>

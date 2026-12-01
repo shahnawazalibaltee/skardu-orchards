@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+@import './tokens.css';
+@import './base.css';
+@import './components.css';
+@import './home.css';
+@import './pages.css';
+
+@theme {
+    --color-burgundy: #542C2C;
+    --color-burgundy-deep: #3B1D1D;
+    --color-burgundy-hover: #6A3737;
+    --color-ivory: #F7F5F0;
+    --color-ivory-pure: #FCFBF8;
+    --color-cream: #EBE4D8;
+    --color-cream-soft: #F2EDE4;
+    --color-stone: #DFD7C8;
+    --color-walnut: #6B5444;
+    --color-walnut-deep: #46352A;
+    --color-orchard-green: #4A5A46;
+    --color-charcoal: #23201E;
+    --font-serif: 'Cormorant Garamond', 'Baskerville', 'Garamond', Georgia, serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}

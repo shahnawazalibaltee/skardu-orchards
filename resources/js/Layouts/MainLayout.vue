@@ -150,7 +150,7 @@ onUnmounted(() => {
             <p class="announcement-bar__text">
                 <span>Direct from Skardu, Gilgit-Baltistan</span>
                 <span class="announcement-bar__sep" aria-hidden="true">·</span>
-                <span>Naturally Sun-Dried · Unsulfured Harvests</span>
+                <span class="announcement-bar__secondary">Naturally Sun-Dried · Unsulfured Harvests</span>
                 <span class="announcement-bar__sep" aria-hidden="true">·</span>
                 <span class="announcement-bar__extra">
                     Complimentary Pakistan Delivery Over {{ formatPKR(site.freeShippingThreshold || 6000) }}

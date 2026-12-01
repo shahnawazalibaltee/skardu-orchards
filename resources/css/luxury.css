@@ -608,6 +608,7 @@ body::before {
     justify-content: space-between;
     font-size: 0.68rem;
     padding: 0.8rem 1rem;
+    bottom: 1.15rem;
   }
 
   .pdp-purchase-box .variant-group {
@@ -621,6 +622,342 @@ body::before {
 
   .provenance-passport {
     grid-template-columns: 1fr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   FLAGSHIP MOBILE RESPONSIVE SYSTEM (<= 768px & <= 640px)
+   Crisp above-the-fold framing, single-line bars, touch targets, zero clipping.
+   -------------------------------------------------------------------------- */
+.eyebrow {
+  align-items: flex-start;
+  line-height: 1.45;
+}
+
+.eyebrow__dot {
+  margin-top: 0.42em;
+}
+
+@media (max-width: 900px) {
+  /* Extra safe breathing space so sticky mobile PDP buy bar never covers footer */
+  .site-footer {
+    padding-bottom: 4.5rem;
+  }
+
+  .pdp-mobile-sticky {
+    padding-bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --gutter: 1.15rem;
+  }
+
+  /* Single crisp announcement line — reclaims vertical above-the-fold space */
+  .announcement-bar {
+    min-height: 30px;
+    padding: 0.35rem var(--gutter);
+  }
+
+  .announcement-bar__text {
+    font-size: 0.63rem;
+    letter-spacing: 0.14em;
+    gap: 0.4rem;
+  }
+
+  .announcement-bar__secondary,
+  .announcement-bar__extra,
+  .announcement-bar__sep {
+    display: none;
+  }
+
+  /* Tight, well-proportioned mobile header */
+  .site-header__inner {
+    min-height: 70px;
+    gap: 0.75rem;
+  }
+
+  .site-header.is-scrolled .site-header__inner {
+    min-height: 62px;
+  }
+
+  .site-brand__logo {
+    height: 50px;
+  }
+
+  .site-header.is-scrolled .site-brand__logo {
+    height: 44px;
+  }
+
+  .mobile-menu-btn {
+    font-size: 0.68rem;
+    min-height: 40px;
+  }
+
+  .header-actions {
+    gap: 0.9rem;
+  }
+
+  .header-icon-btn {
+    min-height: 40px;
+    min-width: 28px;
+    justify-content: center;
+  }
+
+  /* Single-line scrollable breadcrumb */
+  .breadcrumb {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    font-size: 0.63rem;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.9rem;
+    padding-bottom: 0.15rem;
+  }
+  .breadcrumb::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Mobile PDP: Photo + Thumbs + Title + Price cleanly framed above the fold */
+  .pdp-section {
+    padding-block: 1.1rem 3rem;
+  }
+
+  .pdp-grid {
+    gap: 1.35rem;
+  }
+
+  .pdp-gallery__main {
+    aspect-ratio: 4 / 3.65;
+  }
+
+  .pdp-gallery__thumbs {
+    gap: 0.55rem;
+    margin-top: 0.55rem;
+  }
+
+  .pdp-thumb {
+    aspect-ratio: 4 / 2.75;
+  }
+
+  .pdp-title {
+    font-size: clamp(1.9rem, 7.2vw, 2.35rem);
+    margin-top: 0.5rem;
+  }
+
+  .pdp-local {
+    font-size: 1.05rem;
+  }
+
+  .pdp-price-row {
+    margin-top: 1rem;
+    padding-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .pdp-price {
+    font-size: 1.75rem;
+  }
+
+  .pdp-notes-box {
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .pdp-notes-box__val {
+    font-size: 1.08rem;
+  }
+
+  .pdp-buy-row {
+    grid-template-columns: auto 1fr;
+    gap: 0.65rem;
+  }
+
+  .pdp-qty button {
+    width: 36px;
+  }
+
+  .pdp-qty span {
+    min-width: 28px;
+  }
+
+  /* Mobile Homepage Hero & Valley Ribbon */
+  .hero__media {
+    aspect-ratio: 4 / 3.25;
+  }
+
+  .hero__caption {
+    left: 0.85rem;
+    right: 0.85rem;
+    bottom: 0.85rem;
+    font-size: 0.62rem;
+    padding: 0.5rem 0.75rem;
+    text-align: center;
+  }
+
+  .hero__content {
+    padding: 2rem var(--gutter) 2rem;
+  }
+
+  .hero__title {
+    font-size: clamp(2.2rem, 8.6vw, 2.85rem);
+    margin-top: 0.9rem;
+  }
+
+  .hero__body {
+    padding-block: 1rem 1.5rem;
+  }
+
+  .hero__intro {
+    font-size: 0.96rem;
+    margin-top: 1rem;
+  }
+
+  .hero__ledger {
+    gap: 0.45rem 1rem;
+    font-size: 0.64rem;
+    padding-top: 1.15rem;
+  }
+
+  .valley-ribbon {
+    padding-block: 0.8rem;
+  }
+
+  .valley-ribbon__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    white-space: nowrap;
+    scrollbar-width: none;
+    gap: 1.5rem;
+    padding-inline: 0.15rem;
+  }
+  .valley-ribbon__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Horizontal single-line swipeable category tabs on Shop, Category & Featured */
+  .featured-filters,
+  .category-nav-strip .container {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    gap: 1.25rem !important;
+    padding-bottom: 0.25rem;
+  }
+  .featured-filters::-webkit-scrollbar,
+  .category-nav-strip .container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shop-toolbar {
+    gap: 1rem;
+    padding-bottom: 1.1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .shop-controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+  }
+
+  .shop-search-inline {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .shop-select {
+    width: 100%;
+  }
+
+  .shop-meta-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+
+  /* Page Hero & Section Cadence */
+  .page-hero {
+    padding-block: 1.85rem 1.85rem;
+  }
+
+  .page-hero__title {
+    font-size: clamp(2rem, 8vw, 2.65rem);
+  }
+
+  .page-hero__lead {
+    font-size: 0.96rem;
+  }
+
+  .editorial-band {
+    padding-block: 3rem;
+  }
+
+  .collection-section,
+  .origin-section,
+  .featured-section,
+  .process-section,
+  .gifting-section,
+  .story-section {
+    padding-block: 3.5rem;
+  }
+
+  /* Sensory Ledger tighter label column on narrow phones */
+  .sensory-row {
+    grid-template-columns: 105px 1fr 52px;
+    gap: 0.65rem;
+    font-size: 0.76rem;
+  }
+
+  /* Stationery Card Mobile Fit */
+  .stationery-stage {
+    padding: 1.15rem;
+  }
+
+  .stationery-card {
+    padding: 1.85rem 1.35rem;
+  }
+
+  /* Slide-Over Drawers Touch Ergonomics */
+  .drawer__header {
+    padding: 1.1rem 1.25rem;
+  }
+
+  .drawer__body {
+    padding: 1.25rem;
+  }
+
+  .drawer__footer {
+    padding: 1.15rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .qty-control__btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Full-Width Primary CTAs & Tables */
+  .story-content__quote {
+    padding-left: 1.15rem;
+    font-size: 1.35rem;
+  }
+
+  .editorial-table {
+    font-size: 0.84rem;
+  }
+
+  .editorial-table th,
+  .editorial-table td {
+    padding: 0.85rem 0.75rem 0.85rem 0;
+  }
+
+  .receipt-card {
+    padding: 1.5rem 1.15rem;
   }
 }
 

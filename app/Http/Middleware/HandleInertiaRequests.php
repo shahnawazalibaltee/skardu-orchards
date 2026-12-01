@@ -57,6 +57,7 @@ class HandleInertiaRequests extends Middleware
                 'starting_price' => $p['starting_price'],
             ], $catalogService->getProducts()),
             'flash' => [
+                'id' => fn () => ($request->session()->has('success') || $request->session()->has('error')) ? uniqid('fl_', true) : null,
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],

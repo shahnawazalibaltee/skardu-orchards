@@ -538,3 +538,79 @@ body::before {
     text-align: center;
   }
 }
+
+/* --------------------------------------------------------------------------
+   FINAL VISUAL POLISH: BAG PULSE, SHOP TOOLBAR, BORDERLESS PDP & MOBILE
+   -------------------------------------------------------------------------- */
+@keyframes bagPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.bag-count.is-pulsing {
+  animation: bagPop 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Crisp Architectural Shop Toolbar Alignment */
+.shop-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  padding-bottom: 1.35rem;
+}
+
+.shop-search-inline,
+.shop-select {
+  border: none;
+  border-bottom: 1px solid var(--border-medium);
+  background-color: transparent;
+  padding: 0.52rem 0.25rem;
+  font-size: 0.82rem;
+  color: var(--color-charcoal);
+}
+
+.shop-search-inline:focus,
+.shop-select:focus {
+  border-bottom-color: var(--color-burgundy);
+}
+
+/* Borderless Museum Framing on PDP Gallery */
+.pdp-gallery__main {
+  border: none;
+  background-color: var(--color-cream-soft);
+}
+
+.pdp-thumb {
+  border: 1px solid transparent;
+}
+
+.pdp-thumb.is-active {
+  border-color: var(--color-burgundy);
+}
+
+/* Toast Responsive Mobile Fit */
+@media (max-width: 640px) {
+  .toast-notice {
+    width: calc(100vw - 2rem);
+    justify-content: space-between;
+    font-size: 0.68rem;
+    padding: 0.8rem 1rem;
+  }
+
+  .pdp-purchase-box .variant-group {
+    flex-wrap: wrap;
+  }
+
+  .pdp-purchase-box .variant-btn {
+    flex: 1 1 44%;
+    font-size: 0.7rem;
+  }
+
+  .provenance-passport {
+    grid-template-columns: 1fr;
+  }
+}
+

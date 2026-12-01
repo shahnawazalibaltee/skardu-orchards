@@ -2,6 +2,7 @@ import { onMounted, onUnmounted } from 'vue';
 
 export function useScrollReveal() {
     let observer = null;
+    let safetyTimer = null;
 
     onMounted(() => {
         const targets = document.querySelectorAll('.reveal');
@@ -21,13 +22,31 @@ export function useScrollReveal() {
                     }
                 });
             },
-            { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
+            { threshold: 0.04, rootMargin: '0px 0px 20px 0px' }
         );
 
-        targets.forEach((el) => observer.observe(el));
+        targets.forEach((el) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight * 0.96) {
+                el.classList.add('is-visible');
+            } else {
+                observer.observe(el);
+            }
+        });
+
+        // Guarantee no visible element can ever remain stuck after anchor/SPA jumps
+        safetyTimer = window.setTimeout(() => {
+            targets.forEach((el) => {
+                const rect = el.getBoundingClientRect();
+                if (rect.top < window.innerHeight + 60) {
+                    el.classList.add('is-visible');
+                }
+            });
+        }, 700);
     });
 
     onUnmounted(() => {
         if (observer) observer.disconnect();
+        if (safetyTimer) window.clearTimeout(safetyTimer);
     });
 }

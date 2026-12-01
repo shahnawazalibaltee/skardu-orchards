@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
@@ -17,6 +17,15 @@ const cart = computed(() => page.props.cart || { items: [], count: 0, subtotal: 
 
 const selectedZoneCode = ref(props.shippingZones[1]?.code || props.shippingZones[0]?.code || 'major');
 const giftNote = ref(cart.value.gift_note || '');
+
+watch(
+    () => cart.value.gift_note,
+    (val) => {
+        if (typeof val === 'string' && val !== giftNote.value) {
+            giftNote.value = val;
+        }
+    }
+);
 
 const selectedZone = computed(() => props.shippingZones.find((z) => z.code === selectedZoneCode.value) || props.shippingZones[0]);
 

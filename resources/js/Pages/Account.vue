@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import { formatPKR } from '../composables/useCurrency';
@@ -29,6 +29,14 @@ const addressForm = useForm({
     city: '',
     province: props.provinces[0] || 'Islamabad Capital Territory',
     postal_code: '',
+});
+
+watch(user, (u) => {
+    if (!u) return;
+    if (!profileForm.name) profileForm.name = u.name || '';
+    if (!profileForm.phone) profileForm.phone = u.phone || '';
+    if (!addressForm.recipient_name) addressForm.recipient_name = u.name || '';
+    if (!addressForm.phone) addressForm.phone = u.phone || '';
 });
 
 function submitLogin() {

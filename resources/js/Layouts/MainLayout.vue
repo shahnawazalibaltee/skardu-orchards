@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { formatPKR } from '../composables/useCurrency';
 
@@ -13,8 +13,10 @@ const authUser = computed(() => page.props.auth?.user || null);
 const isScrolled = ref(false);
 const searchOpen = ref(false);
 const searchQuery = ref('');
+const searchInputRef = ref(null);
 const activeDrawer = ref(null); // 'cart' | 'mobile' | null
 const toastMessage = ref('');
+const bagPulse = ref(false);
 let toastTimer = null;
 
 function showToast(msg) {
@@ -23,15 +25,35 @@ function showToast(msg) {
     if (toastTimer) window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => {
         toastMessage.value = '';
-    }, 3200);
+    }, 3400);
 }
 
-watch(() => flash.value?.success, (val) => {
-    if (val) showToast(val);
-});
-watch(() => flash.value?.error, (val) => {
-    if (val) showToast(val);
-});
+watch(
+    () => [flash.value?.id, flash.value?.success, flash.value?.error],
+    ([, success, error]) => {
+        if (success) showToast(success);
+        else if (error) showToast(error);
+    }
+);
+
+watch(
+    () => cart.value.count,
+    (newVal, oldVal) => {
+        if (oldVal !== undefined && newVal > oldVal) {
+            bagPulse.value = true;
+            window.setTimeout(() => { bagPulse.value = false; }, 550);
+        }
+    }
+);
+
+function toggleSearch() {
+    searchOpen.value = !searchOpen.value;
+    if (searchOpen.value) {
+        nextTick(() => {
+            if (searchInputRef.value) searchInputRef.value.focus();
+        });
+    }
+}
 
 function openDrawer(name) {
     activeDrawer.value = name;
@@ -178,7 +200,7 @@ onUnmounted(() => {
                         :aria-expanded="searchOpen"
                         aria-controls="search-bar-panel"
                         aria-label="Search harvests"
-                        @click="searchOpen = !searchOpen"
+                        @click="toggleSearch"
                     >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                             <circle cx="11" cy="11" r="7.5" />
@@ -189,7 +211,7 @@ onUnmounted(() => {
 
                     <button type="button" class="header-icon-btn" @click="openDrawer('cart')" aria-label="Open shopping bag">
                         <span class="header-actions__bag-label">Bag</span>
-                        <span class="bag-count tabular-nums" :class="{ 'has-items': cart.count > 0 }">{{ cart.count }}</span>
+                        <span class="bag-count tabular-nums" :class="{ 'has-items': cart.count > 0, 'is-pulsing': bagPulse }">{{ cart.count }}</span>
                     </button>
                 </div>
             </div>
@@ -201,6 +223,7 @@ onUnmounted(() => {
                         <label for="site-search-input" class="sr-only">Search Skardu Orchards harvests</label>
                         <input
                             id="site-search-input"
+                            ref="searchInputRef"
                             v-model="searchQuery"
                             type="search"
                             class="search-bar__input"

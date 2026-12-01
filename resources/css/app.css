@@ -4,6 +4,7 @@
 @import './components.css';
 @import './home.css';
 @import './pages.css';
+@import './luxury.css';
 
 @theme {
     --color-burgundy: #542C2C;

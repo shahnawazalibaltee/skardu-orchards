@@ -189,7 +189,7 @@ onUnmounted(() => {
 
                     <button type="button" class="header-icon-btn" @click="openDrawer('cart')" aria-label="Open shopping bag">
                         <span class="header-actions__bag-label">Bag</span>
-                        <span class="bag-count tabular-nums">{{ cart.count }}</span>
+                        <span class="bag-count tabular-nums" :class="{ 'has-items': cart.count > 0 }">{{ cart.count }}</span>
                     </button>
                 </div>
             </div>

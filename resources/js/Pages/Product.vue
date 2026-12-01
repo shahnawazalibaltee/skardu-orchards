@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
@@ -18,6 +18,7 @@ const qty = ref(1);
 const openAccordion = ref('ingredients');
 const submitting = ref(false);
 const justAdded = ref(false);
+const showMobileSticky = ref(false);
 
 watch(() => props.product.id, () => {
     activeImage.value = props.product.image;
@@ -27,6 +28,44 @@ watch(() => props.product.id, () => {
 
 const activeVariant = computed(() => props.product.variants[selectedIndex.value] || props.product.variants[0]);
 const lineTotal = computed(() => (activeVariant.value?.price || 0) * qty.value);
+
+/* Authentic Sensory Profile Meter calibrated by Baltistan harvest category */
+const sensoryProfile = computed(() => {
+    const cat = props.product.category_slug;
+    if (cat === 'dried-apricots') {
+        return [
+            { label: 'Natural Sweetness', pct: 84, note: 'Honeyed' },
+            { label: 'Orchard Brightness', pct: 58, note: 'Balanced' },
+            { label: 'Tender Chew', pct: 88, note: 'Supple' },
+        ];
+    }
+    if (cat === 'walnuts') {
+        return [
+            { label: 'Creamy Richness', pct: 92, note: 'Buttery' },
+            { label: 'Crispness', pct: 86, note: 'Clean Snap' },
+            { label: 'Bitterness', pct: 12, note: 'Virtually None' },
+        ];
+    }
+    if (cat === 'dried-mulberries') {
+        return [
+            { label: 'Natural Sweetness', pct: 90, note: 'Caramelized' },
+            { label: 'Crisp-Tender Bite', pct: 76, note: 'Delicate' },
+            { label: 'Acidity', pct: 22, note: 'Soft' },
+        ];
+    }
+    if (cat === 'dried-cherries') {
+        return [
+            { label: 'Tart Complexity', pct: 88, note: 'Wine-Dark' },
+            { label: 'Natural Sweetness', pct: 64, note: 'Fruit-Pure' },
+            { label: 'Supple Body', pct: 82, note: 'Plump' },
+        ];
+    }
+    return [
+        { label: 'Harvest Variety', pct: 96, note: 'Multi-Valley' },
+        { label: 'Presentation Craft', pct: 100, note: 'Linen & Ribbon' },
+        { label: 'Additive Purity', pct: 100, note: 'Zero Sulfur' },
+    ];
+});
 
 function addToBag(goToCheckout = false) {
     if (!activeVariant.value || !activeVariant.value.in_stock || submitting.value) return;
@@ -56,6 +95,13 @@ function addToBag(goToCheckout = false) {
 function toggleAcc(key) {
     openAccordion.value = openAccordion.value === key ? null : key;
 }
+
+function onScroll() {
+    showMobileSticky.value = window.scrollY > 420;
+}
+
+onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }));
+onUnmounted(() => window.removeEventListener('scroll', onScroll));
 </script>
 
 <template>
@@ -114,6 +160,36 @@ function toggleAcc(key) {
                     </div>
 
                     <p class="pdp-desc">{{ product.full_description }}</p>
+
+                    <!-- Single-Valley Provenance Passport -->
+                    <dl class="provenance-passport" aria-label="Harvest provenance passport">
+                        <div>
+                            <dt class="passport-cell__label">Origin Terrace</dt>
+                            <dd class="passport-cell__val">{{ product.origin }}</dd>
+                        </div>
+                        <div>
+                            <dt class="passport-cell__label">Harvest Window</dt>
+                            <dd class="passport-cell__val">{{ product.harvest_season || 'Seasonal Lot' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="passport-cell__label">Curing Method</dt>
+                            <dd class="passport-cell__val">High-Altitude Sun &amp; Air</dd>
+                        </div>
+                        <div>
+                            <dt class="passport-cell__label">Purity Guarantee</dt>
+                            <dd class="passport-cell__val">Zero Sulfur · Zero Glaze</dd>
+                        </div>
+                    </dl>
+
+                    <!-- Architectural Sensory Ledger -->
+                    <div class="sensory-ledger">
+                        <div class="sensory-ledger__heading">Sensory Characteristics</div>
+                        <div v-for="row in sensoryProfile" :key="row.label" class="sensory-row">
+                            <span>{{ row.label }}</span>
+                            <div class="sensory-track"><span class="sensory-fill" :style="{ width: row.pct + '%' }"></span></div>
+                            <span class="sensory-row__val">{{ row.note }}</span>
+                        </div>
+                    </div>
 
                     <div v-if="product.attributes?.length" class="pdp-attributes">
                         <span v-for="attr in product.attributes" :key="attr" class="pdp-attr-pill">{{ attr }}</span>
@@ -212,4 +288,21 @@ function toggleAcc(key) {
             </div>
         </div>
     </section>
+
+    <!-- Refined Sticky Mobile Purchase Bar -->
+    <div class="pdp-mobile-sticky" :class="{ 'is-visible': showMobileSticky }">
+        <div>
+            <div style="font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.15; color: var(--color-charcoal);">{{ product.name }}</div>
+            <div style="font-size: 0.74rem; color: var(--color-walnut);">{{ activeVariant?.weight }} · {{ formatPKR(lineTotal) }}</div>
+        </div>
+        <button
+            type="button"
+            class="btn btn--primary"
+            style="min-height: 42px; padding: 0.6rem 1.2rem;"
+            :disabled="!activeVariant?.in_stock || submitting"
+            @click="addToBag(false)"
+        >
+            {{ justAdded ? '✓ Added' : 'Add to Bag' }}
+        </button>
+    </div>
 </template>

@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
 
@@ -10,6 +10,50 @@ defineProps({
     giftProducts: { type: Array, default: () => [] },
 });
 
+/* Live Linen Stationery Card Studio */
+const cardTo = ref('');
+const cardMessage = ref('Wishing your home warmth, abundance, and quiet joy — with seasonal harvests gathered from the high valleys of Skardu.');
+const cardFrom = ref('');
+const noteSaved = ref(false);
+
+const presetMessages = [
+    {
+        label: 'Eid Mubarak',
+        text: 'Eid Mubarak to you and your family. May your table always be blessed with sweetness, warmth, and togetherness.',
+    },
+    {
+        label: 'Warm Gratitude',
+        text: 'With heartfelt appreciation — a small taste of autumn from the generational orchards of Skardu, Gilgit-Baltistan.',
+    },
+    {
+        label: 'Executive Note',
+        text: 'Thank you for your valued partnership. Presented with our warmest regards and finest single-valley harvests.',
+    },
+];
+
+function saveCardToBag() {
+    const formatted = [
+        cardTo.value ? `For ${cardTo.value}:` : '',
+        cardMessage.value.trim(),
+        cardFrom.value ? `— ${cardFrom.value}` : '',
+    ]
+        .filter(Boolean)
+        .join(' ');
+
+    router.patch(
+        '/cart/gift-note',
+        { gift_note: formatted.slice(0, 240) },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                noteSaved.value = true;
+                window.setTimeout(() => { noteSaved.value = false; }, 2600);
+            },
+        }
+    );
+}
+
+/* Corporate Gifting Inquiry Form */
 const submitted = ref(false);
 const form = useForm({
     type: 'corporate_gift',
@@ -58,10 +102,73 @@ function submitCorporate() {
         <div class="container">
             <div class="shop-meta-bar">
                 <span class="eyebrow">Signature Presentation Sets</span>
-                <span>Complimentary printed gift note included at checkout</span>
+                <span>Complimentary printed cotton stationery card included with every box</span>
             </div>
             <div class="shop-grid-3">
                 <ProductCard v-for="product in giftProducts" :key="product.id" :product="product" />
+            </div>
+        </div>
+    </section>
+
+    <!-- BATEEL-GRADE INTERACTIVE STATIONERY CARD STUDIO -->
+    <section class="editorial-band editorial-band--soft" id="stationery-studio">
+        <div class="container">
+            <div class="stationery-studio">
+                <div class="stationery-stage">
+                    <div class="stationery-card" aria-label="Live gift card preview">
+                        <img
+                            src="/assets/brand/logo-emblem.png"
+                            alt="SKARDU ORCHARDS Emblem"
+                            class="stationery-card__emblem"
+                            width="44"
+                            height="44"
+                        />
+                        <div class="stationery-card__to">{{ cardTo ? `For ${cardTo}` : 'For a Cherished Table' }}</div>
+                        <div class="stationery-card__msg">“{{ cardMessage || 'Your personal note will appear here...' }}”</div>
+                        <div class="stationery-card__from">{{ cardFrom ? `With warmth, ${cardFrom}` : 'With warm regards' }}</div>
+                        <div class="stationery-card__footer">Skardu Orchards · From the High Valleys of Baltistan</div>
+                    </div>
+                </div>
+
+                <div>
+                    <span class="eyebrow">Complimentary Gift Stationery</span>
+                    <h2 class="display-heading" style="margin-top: 0.75rem;">Compose Your <em>Personal</em> Note</h2>
+                    <p style="color: var(--color-charcoal-secondary); margin: 1rem 0 1.45rem; line-height: 1.7;">
+                        Every SKARDU ORCHARDS gift box includes a heavy matte cotton-linen card tucked beneath the burgundy ribbon. Preview your message live and attach it directly to your shopping bag.
+                    </p>
+
+                    <div class="stationery-chips" role="group" aria-label="Sample seasonal messages">
+                        <button
+                            v-for="preset in presetMessages"
+                            :key="preset.label"
+                            type="button"
+                            class="stationery-chip"
+                            @click="cardMessage = preset.text"
+                        >
+                            {{ preset.label }}
+                        </button>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label class="form-label" for="card-to">Recipient Name</label>
+                            <input id="card-to" v-model="cardTo" class="form-input" type="text" placeholder="e.g., Amna & Salman" />
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="card-from">Signed From</label>
+                            <input id="card-from" v-model="cardFrom" class="form-input" type="text" placeholder="e.g., Shahnawaz" />
+                        </div>
+                        <div class="form-field form-field--full">
+                            <label class="form-label" for="card-msg">Personal Message (Max 220 characters)</label>
+                            <textarea id="card-msg" v-model="cardMessage" class="form-textarea" maxlength="220" style="min-height: 96px;"></textarea>
+                        </div>
+                        <div class="form-field form-field--full">
+                            <button type="button" class="btn btn--primary" @click="saveCardToBag">
+                                {{ noteSaved ? '✓ Stationery Note Attached to Your Bag' : 'Attach Stationery Note to My Bag' }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>

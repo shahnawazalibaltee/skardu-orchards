@@ -1,0 +1,540 @@
+/* ==========================================================================
+   SKARDU ORCHARDS — WORLD-CLASS LUXURY ART DIRECTION LAYER
+   Cotton-paper tactility, monumental header proportions, borderless dual-photo
+   product cards, Grand-Cru sensory ledger, and Bateel-grade stationery studio.
+   ========================================================================== */
+
+/* Warm Burgundy Editorial Text Selection */
+::selection {
+  background-color: rgba(84, 44, 44, 0.16);
+  color: var(--color-burgundy-deep);
+}
+
+/* Whisper-Subtle Cotton Paper Warmth Overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.024;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* --------------------------------------------------------------------------
+   MONUMENTAL HEADER PROPORTIONS & REFINED BAG COUNTER
+   -------------------------------------------------------------------------- */
+.announcement-bar {
+  background-color: #EFE9DE;
+  min-height: 34px;
+}
+
+.site-header {
+  background-color: rgba(247, 245, 240, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.site-header__inner {
+  min-height: 102px;
+}
+
+.site-header.is-scrolled .site-header__inner {
+  min-height: 80px;
+}
+
+.site-brand__logo {
+  height: 78px;
+}
+
+.site-header.is-scrolled .site-brand__logo {
+  height: 62px;
+}
+
+.site-nav {
+  gap: 2.1rem;
+}
+
+.site-nav__link {
+  font-size: 0.71rem;
+  letter-spacing: 0.14em;
+}
+
+.site-nav__link::after {
+  transform-origin: center center;
+}
+
+.bag-count {
+  min-width: 22px;
+  height: 22px;
+  background-color: transparent;
+  color: var(--color-burgundy);
+  border: 1px solid var(--border-strong);
+  transition: background-color var(--duration-fast) var(--ease-editorial),
+              color var(--duration-fast) var(--ease-editorial),
+              border-color var(--duration-fast) var(--ease-editorial);
+}
+
+.bag-count.has-items {
+  background-color: var(--color-burgundy);
+  border-color: var(--color-burgundy);
+  color: var(--color-ivory);
+}
+
+@media (max-width: 1080px) {
+  .site-header__inner {
+    min-height: 82px;
+  }
+  .site-brand__logo {
+    height: 58px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   QUIET VALLEY PROVENANCE RIBBON & EMBLEM CHAPTER DIVIDERS
+   -------------------------------------------------------------------------- */
+.valley-ribbon {
+  background-color: var(--color-ivory-pure);
+  border-bottom: 1px solid var(--border-hairline);
+  padding-block: 1rem;
+}
+
+.valley-ribbon__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--color-walnut);
+}
+
+.valley-ribbon__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.valley-ribbon__alt {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--color-burgundy);
+}
+
+.crest-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding-block: 0.5rem;
+  margin-block: clamp(2rem, 3.5vw, 3rem) 0;
+}
+
+.crest-divider::before,
+.crest-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: var(--border-hairline);
+}
+
+.crest-divider__img {
+  width: 28px;
+  height: 28px;
+  opacity: 0.62;
+  object-fit: contain;
+}
+
+/* --------------------------------------------------------------------------
+   RESTRAINED CEREAL-MAGAZINE SCROLL CHOREOGRAPHY
+   -------------------------------------------------------------------------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 860ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 860ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 { transition-delay: 110ms; }
+.reveal-delay-2 { transition-delay: 220ms; }
+.reveal-delay-3 { transition-delay: 320ms; }
+
+/* Hero Editorial Polish */
+.hero__title {
+  font-size: clamp(2.85rem, 4.9vw, 4.65rem);
+  line-height: 1.04;
+}
+
+.hero__caption {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background-color: rgba(247, 245, 240, 0.88);
+  padding: 0.65rem 1.15rem;
+  letter-spacing: 0.14em;
+}
+
+/* --------------------------------------------------------------------------
+   BORDERLESS LUXURY PRODUCT CARDS WITH DUAL-PHOTO CROSS-FADE
+   -------------------------------------------------------------------------- */
+.product-card__frame {
+  border: none;
+  background-color: var(--color-cream-soft);
+  aspect-ratio: 3 / 3.85;
+}
+
+.product-card__img {
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.product-card__img--hover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 650ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 950ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.product-card:hover .product-card__img--hover {
+  opacity: 1;
+  transform: scale(1.01);
+}
+
+.product-card:hover .product-card__img--primary {
+  transform: scale(1.03);
+}
+
+.product-card__tag {
+  top: 0.9rem;
+  left: 0.9rem;
+  background-color: rgba(247, 245, 240, 0.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--color-burgundy);
+  padding: 0.28rem 0.65rem;
+  font-size: 0.61rem;
+  letter-spacing: 0.17em;
+  z-index: 2;
+}
+
+.product-card__body {
+  padding-top: 1.25rem;
+}
+
+.product-card__origin {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: var(--color-walnut);
+}
+
+.product-card__title {
+  font-size: 1.48rem;
+  font-weight: 500;
+  line-height: 1.18;
+  margin-top: 0.4rem;
+  transition: color var(--duration-fast);
+}
+
+.product-card:hover .product-card__title a {
+  color: var(--color-burgundy);
+}
+
+.product-card__notes {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.02rem;
+  color: var(--color-charcoal-secondary);
+  margin-top: 0.4rem;
+}
+
+/* Tactile Architectural Underlined Pack-Weight Tabs (Replaces boxy grey cells) */
+.variant-group {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border-hairline);
+  margin-bottom: 1.05rem;
+  padding-bottom: 0;
+}
+
+.variant-btn {
+  flex: 1;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background-color: transparent;
+  padding: 0.55rem 0.35rem 0.6rem;
+  margin-bottom: -1px;
+  font-size: 0.74rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-charcoal-muted);
+  transition: color var(--duration-fast), border-color var(--duration-fast);
+}
+
+.variant-btn:hover {
+  border-color: transparent;
+  border-bottom-color: var(--border-medium);
+  color: var(--color-burgundy);
+}
+
+.variant-btn.is-selected {
+  border-color: transparent;
+  border-bottom: 2px solid var(--color-burgundy);
+  background-color: transparent;
+  color: var(--color-burgundy);
+  font-weight: 500;
+}
+
+/* Authoritative Luxury Ink-Sweep Purchase Button */
+.product-card__buy {
+  position: relative;
+  overflow: hidden;
+  padding: 0.88rem 1.1rem;
+  background-color: var(--color-ivory-pure);
+  border: 1px solid rgba(84, 44, 44, 0.38);
+  color: var(--color-burgundy-deep);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  transition: background-color 320ms var(--ease-editorial),
+              border-color 320ms var(--ease-editorial),
+              color 320ms var(--ease-editorial);
+}
+
+.product-card__buy:hover:not(:disabled) {
+  background-color: var(--color-burgundy);
+  border-color: var(--color-burgundy);
+  color: var(--color-ivory);
+}
+
+.product-card__buy.is-added {
+  background-color: var(--color-burgundy-deep);
+  border-color: var(--color-burgundy-deep);
+  color: var(--color-ivory);
+}
+
+/* --------------------------------------------------------------------------
+   GRAND-CRU PRODUCT DETAIL: PROVENANCE PASSPORT & SENSORY LEDGER
+   -------------------------------------------------------------------------- */
+.provenance-passport {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  margin-top: 1.5rem;
+  padding: 1.2rem 1.35rem;
+  background-color: var(--color-ivory-pure);
+  border: 1px solid var(--border-hairline);
+}
+
+.passport-cell__label {
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-walnut);
+}
+
+.passport-cell__val {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  color: var(--color-charcoal);
+  margin-top: 0.2rem;
+}
+
+.sensory-ledger {
+  margin-top: 1.45rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.sensory-ledger__heading {
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-burgundy);
+  margin-bottom: 0.9rem;
+}
+
+.sensory-row {
+  display: grid;
+  grid-template-columns: 120px 1fr 48px;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.65rem;
+  font-size: 0.8rem;
+  color: var(--color-charcoal-secondary);
+}
+
+.sensory-track {
+  height: 3px;
+  background-color: rgba(84, 44, 44, 0.12);
+  position: relative;
+}
+
+.sensory-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background-color: var(--color-burgundy);
+}
+
+.sensory-row__val {
+  text-align: right;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--color-walnut);
+}
+
+/* Sticky Mobile Purchase Bar on Product Pages */
+.pdp-mobile-sticky {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .pdp-mobile-sticky {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 95;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem var(--gutter);
+    background-color: rgba(252, 251, 248, 0.97);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-medium);
+    transform: translateY(100%);
+    transition: transform 360ms var(--ease-editorial);
+  }
+  .pdp-mobile-sticky.is-visible {
+    transform: translateY(0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   BATEEL-GRADE LINEN STATIONERY CARD STUDIO (/gifts)
+   -------------------------------------------------------------------------- */
+.stationery-studio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+.stationery-stage {
+  background-color: var(--color-cream);
+  padding: clamp(1.75rem, 4vw, 3.25rem);
+  border: 1px solid var(--border-hairline);
+}
+
+.stationery-card {
+  background-color: #FCFBF7;
+  border: 1px solid rgba(84, 44, 44, 0.22);
+  padding: clamp(2rem, 4vw, 3.25rem) clamp(1.75rem, 3.5vw, 2.75rem);
+  box-shadow: 0 22px 50px rgba(59, 29, 29, 0.08);
+  text-align: center;
+  position: relative;
+}
+
+.stationery-card::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(84, 44, 44, 0.1);
+  pointer-events: none;
+}
+
+.stationery-card__emblem {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 1.1rem;
+  object-fit: contain;
+}
+
+.stationery-card__to {
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-walnut);
+  margin-bottom: 1.25rem;
+}
+
+.stationery-card__msg {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.3rem, 2.1vw, 1.65rem);
+  line-height: 1.48;
+  color: var(--color-burgundy-deep);
+  min-height: 4.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stationery-card__from {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-hairline);
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  color: var(--color-charcoal-secondary);
+}
+
+.stationery-card__footer {
+  margin-top: 1.35rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-walnut);
+  opacity: 0.78;
+}
+
+.stationery-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.stationery-chip {
+  padding: 0.42rem 0.85rem;
+  border: 1px solid var(--border-medium);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-burgundy);
+  background-color: var(--color-ivory-pure);
+  transition: all var(--duration-fast);
+}
+
+.stationery-chip:hover {
+  background-color: var(--color-burgundy);
+  border-color: var(--color-burgundy);
+  color: var(--color-ivory);
+}
+
+@media (max-width: 960px) {
+  .stationery-studio {
+    grid-template-columns: 1fr;
+  }
+  .valley-ribbon__list {
+    justify-content: center;
+    text-align: center;
+  }
+}

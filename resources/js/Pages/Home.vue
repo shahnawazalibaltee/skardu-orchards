@@ -4,8 +4,10 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
 import { formatPKR } from '../composables/useCurrency';
+import { useScrollReveal } from '../composables/useScrollReveal';
 
 defineOptions({ layout: MainLayout });
+useScrollReveal();
 
 const props = defineProps({
     categories: { type: Array, default: () => [] },
@@ -102,10 +104,23 @@ function addGiftBox() {
         </div>
     </section>
 
+    <!-- VALLEY PROVENANCE COORDINATE RIBBON -->
+    <div class="valley-ribbon" aria-label="Partner Baltistan valleys and elevations">
+        <div class="container">
+            <ul class="valley-ribbon__list">
+                <li class="valley-ribbon__item"><span>Skardu Valley</span><span class="valley-ribbon__alt">2,228m</span></li>
+                <li class="valley-ribbon__item"><span>Shigar Terraces</span><span class="valley-ribbon__alt">2,350m</span></li>
+                <li class="valley-ribbon__item"><span>Khaplu Orchards</span><span class="valley-ribbon__alt">2,520m</span></li>
+                <li class="valley-ribbon__item"><span>Satpara Uplands</span><span class="valley-ribbon__alt">2,610m</span></li>
+                <li class="valley-ribbon__item"><span>Kachura Slopes</span><span class="valley-ribbon__alt">2,240m</span></li>
+            </ul>
+        </div>
+    </div>
+
     <!-- SECTION 2: PRODUCT COLLECTION — STAGGERED EDITORIAL SPREAD -->
     <section class="collection-section" id="collections" aria-labelledby="collections-heading">
         <div class="container">
-            <div class="section-header">
+            <div class="section-header reveal">
                 <div>
                     <span class="eyebrow">01 / The Harvest Collection</span>
                     <h2 class="display-heading" id="collections-heading" style="margin-top: 0.9rem;">
@@ -125,7 +140,7 @@ function addGiftBox() {
                 </div>
             </div>
 
-            <div class="collection-spread" v-if="categories.length >= 2">
+            <div class="collection-spread reveal" v-if="categories.length >= 2">
                 <Link :href="`/collections/${categories[0].slug}`" class="category-card category-card--wide">
                     <div class="category-card__media">
                         <img :src="categories[0].image" :alt="categories[0].alt" class="category-card__img" loading="lazy" width="800" height="1066" />
@@ -155,7 +170,7 @@ function addGiftBox() {
                 </Link>
             </div>
 
-            <div class="collection-trio" v-if="categories.length >= 5">
+            <div class="collection-trio reveal" v-if="categories.length >= 5">
                 <Link
                     v-for="cat in categories.slice(2, 5)"
                     :key="cat.id"
@@ -181,7 +196,7 @@ function addGiftBox() {
     <!-- SECTION 3: OUR ORIGIN — PANORAMIC KARAKORAM SPREAD -->
     <section class="origin-section" id="origin" aria-labelledby="origin-heading">
         <div class="container">
-            <div class="origin-intro">
+            <div class="origin-intro reveal">
                 <div>
                     <span class="eyebrow">02 / Our Origin · Skardu &amp; Baltistan</span>
                     <h2 class="display-heading origin-intro__title" id="origin-heading">
@@ -207,7 +222,7 @@ function addGiftBox() {
                 </div>
             </div>
 
-            <figure class="origin-panorama">
+            <figure class="origin-panorama reveal">
                 <img
                     src="/assets/images/origin-skardu-valley.jpg"
                     alt="Traditional dry-stone terraced apricot orchards and glacial meltwater channel in Skardu Valley with Karakoram peaks rising in the distance"
@@ -268,6 +283,10 @@ function addGiftBox() {
                 <span class="eyebrow--muted" style="font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase;">
                     Live Inventory · Nationwide Pakistan Dispatch
                 </span>
+            </div>
+
+            <div class="crest-divider" aria-hidden="true">
+                <img src="/assets/brand/logo-emblem.png" alt="" class="crest-divider__img" width="28" height="28" />
             </div>
         </div>
     </section>
@@ -403,7 +422,7 @@ function addGiftBox() {
     <!-- SECTION 7: OUR STORY — HUMAN PORTRAIT & BRAND MANIFESTO -->
     <section class="story-section" id="story" aria-labelledby="story-heading">
         <div class="container">
-            <div class="story-grid">
+            <div class="story-grid reveal">
                 <figure>
                     <div class="story-portrait__frame">
                         <img
@@ -469,7 +488,7 @@ function addGiftBox() {
                 <Link href="/quality-sourcing" class="btn--ghost-link">Read Our Quality &amp; Sourcing Charter →</Link>
             </div>
 
-            <div class="trust-grid">
+            <div class="trust-grid reveal">
                 <div class="trust-pillar">
                     <div class="trust-pillar__roman">I.</div>
                     <h3 class="trust-pillar__title">Direct Valley Partnerships</h3>

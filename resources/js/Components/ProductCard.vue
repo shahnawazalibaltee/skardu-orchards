@@ -17,6 +17,12 @@ let addedTimer = null;
 
 const activeVariant = computed(() => props.product.variants[selectedIndex.value] || props.product.variants[0]);
 
+const hoverImage = computed(() => {
+    const gallery = props.product.gallery || [];
+    const altImg = gallery.find((src) => src && src !== props.product.image);
+    return altImg || null;
+});
+
 function addToBag() {
     if (!activeVariant.value || !activeVariant.value.in_stock || adding.value) return;
     adding.value = true;
@@ -43,7 +49,24 @@ function addToBag() {
 <template>
     <article class="product-card">
         <Link :href="`/products/${product.slug}`" class="product-card__frame" :aria-label="`View ${product.name}`">
-            <img class="product-card__img" :src="product.image" :alt="product.alt" loading="lazy" width="600" height="800" />
+            <img
+                class="product-card__img product-card__img--primary"
+                :src="product.image"
+                :alt="product.alt"
+                loading="lazy"
+                width="600"
+                height="800"
+            />
+            <img
+                v-if="hoverImage"
+                class="product-card__img--hover"
+                :src="hoverImage"
+                :alt="`${product.name} alternate view`"
+                loading="lazy"
+                width="600"
+                height="800"
+                aria-hidden="true"
+            />
             <span v-if="product.badge" class="product-card__tag">{{ product.badge }}</span>
         </Link>
 
@@ -72,7 +95,7 @@ function addToBag() {
                 <button
                     type="button"
                     class="product-card__buy"
-                    :style="justAdded ? 'background-color: var(--color-burgundy); border-color: var(--color-burgundy); color: var(--color-ivory);' : ''"
+                    :class="{ 'is-added': justAdded }"
                     :disabled="!activeVariant || !activeVariant.in_stock || adding"
                     @click="addToBag"
                 >

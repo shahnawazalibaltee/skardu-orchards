@@ -198,4 +198,33 @@ class StorefrontCommerceTest extends TestCase
         $this->assertEquals($initialStock, $variant->fresh()->stock_quantity);
         $this->assertGreaterThanOrEqual(4, $order->statusLogs()->count());
     }
+
+    public function test_server_rendered_seo_meta_open_graph_json_ld_and_image_sitemap(): void
+    {
+        // Product page raw SSR HTML contains canonical, OG product tags, and Product + BreadcrumbList JSON-LD
+        $productHtml = $this->get('/products/whole-sun-dried-halman-apricots')
+            ->assertStatus(200)
+            ->getContent();
+
+        $this->assertStringContainsString('<link rel="canonical"', $productHtml);
+        $this->assertStringContainsString('property="og:image"', $productHtml);
+        $this->assertStringContainsString('property="product:price:amount" content="1450"', $productHtml);
+        $this->assertStringContainsString('"@type":"Product"', $productHtml);
+        $this->assertStringContainsString('"@type":"BreadcrumbList"', $productHtml);
+        $this->assertStringContainsString('https://schema.org/InStock', $productHtml);
+
+        // FAQ page emits FAQPage rich result JSON-LD
+        $faqHtml = $this->get('/faqs')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('"@type":"FAQPage"', $faqHtml);
+
+        // Transactional checkout/cart routes emit noindex
+        $checkoutHtml = $this->get('/checkout')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('content="noindex, nofollow"', $checkoutHtml);
+
+        // XML Sitemap includes Google Image Sitemap namespace and product images
+        $sitemap = $this->get('/sitemap.xml')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', $sitemap);
+        $this->assertStringContainsString('<image:loc>', $sitemap);
+        $this->assertStringContainsString('/products/whole-sun-dried-halman-apricots', $sitemap);
+    }
 }

@@ -1,0 +1,241 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\View;
+
+/**
+ * Server-Side SEO, Open Graph, Twitter Card & Schema.org JSON-LD Builder.
+ * Shares complete SEO metadata directly into the initial Blade HTML response so
+ * Googlebot, Bing, WhatsApp, Facebook, and X see full metadata before JS runs.
+ */
+class SeoService
+{
+    public static function share(array $overrides = []): void
+    {
+        $baseUrl = rtrim(config('app.url', url('/')), '/');
+        $canonical = $overrides['canonical'] ?? url()->current();
+        $defaultTitle = 'SKARDU ORCHARDS — Premium Dried Fruits & Mountain Nuts from Baltistan';
+        $defaultDescription = 'Shop naturally sun-dried unsulfured Halman apricots, hand-cracked Skardu mountain walnuts, white mulberries, sour cherries & linen gift boxes directly from Gilgit-Baltistan, Pakistan.';
+
+        $title = $overrides['title'] ?? $defaultTitle;
+        $description = $overrides['description'] ?? $defaultDescription;
+        $image = self::absoluteUrl($overrides['image'] ?? '/assets/images/hero-orchard-table.jpg');
+        $robots = $overrides['robots'] ?? 'index, follow, max-image-preview:large, max-snippet:-1';
+        $type = $overrides['type'] ?? 'website';
+
+        $graph = [
+            self::organizationSchema($baseUrl),
+            self::websiteSchema($baseUrl),
+        ];
+
+        if (!empty($overrides['schemas']) && is_array($overrides['schemas'])) {
+            foreach ($overrides['schemas'] as $schema) {
+                $graph[] = $schema;
+            }
+        }
+
+        View::share('seo', [
+            'title' => $title,
+            'description' => $description,
+            'canonical' => $canonical,
+            'robots' => $robots,
+            'type' => $type,
+            'image' => $image,
+            'image_alt' => $overrides['image_alt'] ?? 'SKARDU ORCHARDS — From the High Valleys of Baltistan',
+            'price_amount' => $overrides['price_amount'] ?? null,
+            'price_currency' => $overrides['price_currency'] ?? 'PKR',
+            'json_ld' => json_encode([
+                '@context' => 'https://schema.org',
+                '@graph' => $graph,
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+        ]);
+    }
+
+    public static function absoluteUrl(string $path): string
+    {
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+        return url('/' . ltrim($path, '/'));
+    }
+
+    public static function breadcrumbSchema(array $items): array
+    {
+        $list = [];
+        foreach (array_values($items) as $index => $item) {
+            $list[] = [
+                '@type' => 'ListItem',
+                'position' => $index + 1,
+                'name' => $item['name'],
+                'item' => self::absoluteUrl($item['url']),
+            ];
+        }
+
+        return [
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => $list,
+        ];
+    }
+
+    public static function productSchema(array $product): array
+    {
+        $productUrl = self::absoluteUrl('/products/' . $product['slug']);
+        $images = array_map(fn ($img) => self::absoluteUrl($img), $product['gallery'] ?: [$product['image']]);
+
+        $offers = [];
+        $prices = [];
+        $anyInStock = false;
+
+        foreach ($product['variants'] as $v) {
+            $prices[] = $v['price'];
+            if (!empty($v['in_stock'])) {
+                $anyInStock = true;
+            }
+            $offers[] = [
+                '@type' => 'Offer',
+                'sku' => $v['sku'],
+                'name' => "{$product['name']} ({$v['weight']})",
+                'url' => $productUrl,
+                'priceCurrency' => 'PKR',
+                'price' => (string) $v['price'],
+                'availability' => !empty($v['in_stock'])
+                    ? 'https://schema.org/InStock'
+                    : 'https://schema.org/OutOfStock',
+                'itemCondition' => 'https://schema.org/NewCondition',
+                'seller' => [
+                    '@type' => 'Organization',
+                    'name' => 'SKARDU ORCHARDS',
+                ],
+                'shippingDetails' => [
+                    '@type' => 'OfferShippingDetails',
+                    'shippingDestination' => [
+                        '@type' => 'DefinedRegion',
+                        'addressCountry' => 'PK',
+                    ],
+                    'deliveryTime' => [
+                        '@type' => 'ShippingDeliveryTime',
+                        'handlingTime' => [
+                            '@type' => 'QuantitativeValue',
+                            'minValue' => 1,
+                            'maxValue' => 2,
+                            'unitCode' => 'DAY',
+                        ],
+                        'transitTime' => [
+                            '@type' => 'QuantitativeValue',
+                            'minValue' => 2,
+                            'maxValue' => 5,
+                            'unitCode' => 'DAY',
+                        ],
+                    ],
+                ],
+            ];
+        }
+
+        return [
+            '@type' => 'Product',
+            'name' => $product['name'],
+            'alternateName' => $product['local_name'] ?: null,
+            'description' => $product['full_description'] ?: $product['short_description'],
+            'image' => $images,
+            'sku' => $product['variants'][0]['sku'] ?? $product['slug'],
+            'category' => $product['category_name'],
+            'countryOfOrigin' => [
+                '@type' => 'Country',
+                'name' => 'Pakistan',
+            ],
+            'brand' => [
+                '@type' => 'Brand',
+                'name' => 'SKARDU ORCHARDS',
+            ],
+            'offers' => [
+                '@type' => 'AggregateOffer',
+                'priceCurrency' => 'PKR',
+                'lowPrice' => (string) (count($prices) ? min($prices) : 0),
+                'highPrice' => (string) (count($prices) ? max($prices) : 0),
+                'offerCount' => count($offers),
+                'availability' => $anyInStock
+                    ? 'https://schema.org/InStock'
+                    : 'https://schema.org/OutOfStock',
+                'offers' => $offers,
+            ],
+        ];
+    }
+
+    public static function collectionSchema(string $name, string $description, string $path, array $products): array
+    {
+        return [
+            '@type' => 'CollectionPage',
+            'name' => $name,
+            'description' => $description,
+            'url' => self::absoluteUrl($path),
+            'mainEntity' => [
+                '@type' => 'ItemList',
+                'numberOfItems' => count($products),
+                'itemListElement' => array_values(array_map(fn ($p, $i) => [
+                    '@type' => 'ListItem',
+                    'position' => $i + 1,
+                    'url' => self::absoluteUrl('/products/' . $p['slug']),
+                    'name' => $p['name'],
+                ], $products, array_keys($products))),
+            ],
+        ];
+    }
+
+    public static function faqSchema(array $qaPairs): array
+    {
+        return [
+            '@type' => 'FAQPage',
+            'mainEntity' => array_map(fn ($qa) => [
+                '@type' => 'Question',
+                'name' => $qa['q'],
+                'acceptedAnswer' => [
+                    '@type' => 'Answer',
+                    'text' => $qa['a'],
+                ],
+            ], $qaPairs),
+        ];
+    }
+
+    private static function organizationSchema(string $baseUrl): array
+    {
+        return [
+            '@type' => 'Organization',
+            '@id' => "{$baseUrl}/#organization",
+            'name' => config('skardu.brand_name', 'SKARDU ORCHARDS'),
+            'slogan' => config('skardu.tagline', 'From the High Valleys of Baltistan'),
+            'url' => $baseUrl,
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => self::absoluteUrl('/assets/brand/logo-primary.png'),
+            ],
+            'email' => config('skardu.contact_email'),
+            'address' => [
+                '@type' => 'PostalAddress',
+                'addressLocality' => 'Skardu',
+                'addressRegion' => 'Gilgit-Baltistan',
+                'addressCountry' => 'PK',
+            ],
+            'areaServed' => [
+                '@type' => 'Country',
+                'name' => 'Pakistan',
+            ],
+        ];
+    }
+
+    private static function websiteSchema(string $baseUrl): array
+    {
+        return [
+            '@type' => 'WebSite',
+            '@id' => "{$baseUrl}/#website",
+            'url' => $baseUrl,
+            'name' => 'SKARDU ORCHARDS',
+            'publisher' => ['@id' => "{$baseUrl}/#organization"],
+            'potentialAction' => [
+                '@type' => 'SearchAction',
+                'target' => "{$baseUrl}/shop?q={search_term_string}",
+                'query-input' => 'required name=search_term_string',
+            ],
+        ];
+    }
+}

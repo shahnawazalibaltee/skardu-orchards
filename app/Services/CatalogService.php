@@ -131,6 +131,9 @@ class CatalogService
             'image' => $c->image_url,
             'alt' => $c->image_alt ?: $c->name,
             'products_count' => $c->products_count ?? 0,
+            'meta_title' => $c->meta_title,
+            'meta_description' => $c->meta_description,
+            'updated_at' => $c->updated_at?->toAtomString(),
         ];
     }
 
@@ -170,6 +173,9 @@ class CatalogService
             'alt' => $p->image_alt ?: $p->name,
             'is_featured' => (bool) $p->is_featured,
             'starting_price' => $variants[0]['price'] ?? 0,
+            'meta_title' => $p->meta_title,
+            'meta_description' => $p->meta_description,
+            'updated_at' => $p->updated_at?->toAtomString(),
             'variants' => $variants,
         ];
     }

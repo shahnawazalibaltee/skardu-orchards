@@ -14,6 +14,11 @@ class AccountController extends Controller
 {
     public function index(Request $request): Response
     {
+        \App\Services\SeoService::share([
+            'title' => 'Customer Account | SKARDU ORCHARDS',
+            'robots' => 'noindex, nofollow',
+        ]);
+
         $user = $request->user();
         $recentGuestNumbers = $request->session()->get('recent_order_numbers', []);
 

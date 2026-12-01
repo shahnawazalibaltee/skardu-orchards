@@ -31,6 +31,8 @@ class Product extends Model
         'is_featured',
         'is_active',
         'sort_order',
+        'meta_title',
+        'meta_description',
     ];
 
     protected function casts(): array

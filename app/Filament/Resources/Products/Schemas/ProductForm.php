@@ -84,6 +84,20 @@ class ProductForm
                     Toggle::make('is_featured')->label('Feature on Homepage'),
                     Toggle::make('is_active')->label('Published')->default(true),
                 ]),
+
+            Section::make('Search Engine Optimization (SEO)')
+                ->description('Customize how this harvest appears on Google Search and WhatsApp/social link shares.')
+                ->collapsed()
+                ->schema([
+                    TextInput::make('meta_title')
+                        ->label('SEO Title (Ideal: 50–60 chars)')
+                        ->maxLength(70)
+                        ->placeholder('e.g., Buy Whole Sun-Dried Halman Apricots from Skardu | SKARDU ORCHARDS'),
+                    Textarea::make('meta_description')
+                        ->label('Meta Description (Ideal: 140–160 chars)')
+                        ->rows(2)
+                        ->maxLength(170),
+                ]),
         ]);
     }
 }

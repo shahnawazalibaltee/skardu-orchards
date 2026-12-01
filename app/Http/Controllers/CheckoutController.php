@@ -20,6 +20,11 @@ class CheckoutController extends Controller
 
     public function index(Request $request): Response
     {
+        \App\Services\SeoService::share([
+            'title' => 'Checkout | SKARDU ORCHARDS',
+            'robots' => 'noindex, nofollow',
+        ]);
+
         $user = $request->user();
         $defaultAddress = $user?->addresses()->first();
 
@@ -78,6 +83,11 @@ class CheckoutController extends Controller
         abort_unless($canView, 403);
 
         $paymentConfig = config("skardu.payments.{$order->payment_method}", config('skardu.payments.cod'));
+
+        \App\Services\SeoService::share([
+            'title' => "Order {$order->order_number} | SKARDU ORCHARDS",
+            'robots' => 'noindex, nofollow',
+        ]);
 
         return Inertia::render('OrderConfirmation', [
             'order' => [

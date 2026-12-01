@@ -47,6 +47,19 @@ class CategoryForm
                     TextInput::make('image_alt')->label('Accessible Alt Text')->maxLength(255),
                     Toggle::make('is_active')->default(true),
                 ]),
+            Section::make('Search Engine Optimization (SEO)')
+                ->description('Optional custom Google search title & meta description. Smart Baltistan origin defaults apply if left empty.')
+                ->collapsed()
+                ->schema([
+                    TextInput::make('meta_title')
+                        ->label('SEO Title (Ideal: 50–60 chars)')
+                        ->maxLength(70)
+                        ->placeholder('e.g., Unsulfured Dried Apricots from Skardu | SKARDU ORCHARDS'),
+                    Textarea::make('meta_description')
+                        ->label('Meta Description (Ideal: 140–160 chars)')
+                        ->rows(2)
+                        ->maxLength(170),
+                ]),
         ]);
     }
 }

@@ -18,6 +18,11 @@ class CartController extends Controller
 
     public function index(): Response
     {
+        \App\Services\SeoService::share([
+            'title' => 'Shopping Bag | SKARDU ORCHARDS',
+            'robots' => 'noindex, nofollow',
+        ]);
+
         return Inertia::render('Cart', [
             'shippingZones' => $this->catalog->getShippingZones(),
             'featuredProducts' => $this->catalog->getFeaturedProducts(),

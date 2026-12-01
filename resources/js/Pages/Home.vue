@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
@@ -14,8 +14,6 @@ const props = defineProps({
     giftBox: { type: Object, default: null },
 });
 
-const openCartDrawer = inject('openCartDrawer', null);
-
 const activeFilter = ref('all');
 const displayedProducts = computed(() => {
     if (activeFilter.value === 'all') return props.featuredProducts;
@@ -25,6 +23,7 @@ const displayedProducts = computed(() => {
 const giftVariantIndex = ref(0);
 const activeGiftVariant = computed(() => props.giftBox?.variants?.[giftVariantIndex.value] || null);
 const addingGift = ref(false);
+const giftAdded = ref(false);
 
 function addGiftBox() {
     if (!activeGiftVariant.value || addingGift.value) return;
@@ -35,7 +34,8 @@ function addGiftBox() {
         {
             preserveScroll: true,
             onSuccess: () => {
-                if (openCartDrawer) openCartDrawer();
+                giftAdded.value = true;
+                window.setTimeout(() => { giftAdded.value = false; }, 1800);
             },
             onFinish: () => {
                 addingGift.value = false;
@@ -378,7 +378,7 @@ function addGiftBox() {
 
                     <div class="gifting-actions">
                         <button type="button" class="btn btn--ivory" :disabled="addingGift || !activeGiftVariant" @click="addGiftBox">
-                            {{ addingGift ? 'Adding...' : `Add Harvest Box — ${formatPKR(activeGiftVariant?.price)}` }}
+                            {{ addingGift ? 'Adding...' : giftAdded ? '✓ Added Harvest Box to Bag' : `Add Harvest Box — ${formatPKR(activeGiftVariant?.price)}` }}
                         </button>
                         <Link href="/gifts" class="gifting-link">Explore All Gift Boxes &amp; Corporate Orders</Link>
                     </div>

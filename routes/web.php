@@ -55,3 +55,10 @@ Route::middleware('auth')->group(function () {
 // Inquiries & Newsletter
 Route::post('/inquiries', [InquiryController::class, 'store'])->middleware('throttle:12,1')->name('inquiries.store');
 Route::post('/newsletter', [InquiryController::class, 'subscribeNewsletter'])->middleware('throttle:12,1')->name('newsletter.subscribe');
+
+// Admin Printable Dispatch Invoice & Packing Slip
+Route::get('/admin/orders/{order}/invoice', function (\App\Models\Order $order) {
+    abort_unless(auth()->check() && auth()->user()->is_admin, 403);
+    $order->load('items');
+    return view('admin.order-invoice', ['order' => $order]);
+})->middleware('auth')->name('admin.orders.invoice');

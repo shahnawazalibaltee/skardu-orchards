@@ -442,9 +442,23 @@ onUnmounted(() => {
             </div>
         </aside>
 
-        <!-- Toast Feedback -->
-        <div class="toast-notice" :class="{ 'is-visible': Boolean(toastMessage) }" role="status" aria-live="polite">
-            {{ toastMessage }}
+        <!-- Toast Feedback (Non-intrusive with optional View Bag button) -->
+        <div
+            class="toast-notice"
+            :class="{ 'is-visible': Boolean(toastMessage) }"
+            role="status"
+            aria-live="polite"
+            style="display: inline-flex; align-items: center; gap: 1.15rem;"
+        >
+            <span>{{ toastMessage }}</span>
+            <button
+                v-if="cart.count > 0 && toastMessage.toLowerCase().includes('bag')"
+                type="button"
+                style="color: var(--color-cream); border-bottom: 1px solid rgba(247,245,240,0.65); padding-bottom: 1px; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;"
+                @click="toastMessage = ''; openDrawer('cart')"
+            >
+                View Bag ({{ cart.count }}) →
+            </button>
         </div>
     </div>
 </template>

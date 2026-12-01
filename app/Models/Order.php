@@ -35,9 +35,14 @@ class Order extends Model
         'payment_method',
         'payment_status',
         'payment_reference',
+        'paid_at',
         'order_status',
         'courier_name',
         'tracking_number',
+        'dispatched_at',
+        'delivered_at',
+        'cancelled_at',
+        'cancellation_reason',
         'gift_note',
         'currency_code',
         'subtotal_pkr',
@@ -54,6 +59,10 @@ class Order extends Model
             'shipping_pkr' => 'integer',
             'total_pkr' => 'integer',
             'placed_at' => 'datetime',
+            'paid_at' => 'datetime',
+            'dispatched_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -67,13 +76,18 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function statusLogs(): HasMany
+    {
+        return $this->hasMany(OrderStatusLog::class)->latest();
+    }
+
     public static function orderStatusLabels(): array
     {
         return [
             self::STATUS_PENDING => 'Pending Verification',
-            self::STATUS_CONFIRMED => 'Confirmed — Preparing Dispatch',
+            self::STATUS_CONFIRMED => 'Confirmed',
             self::STATUS_PACKING => 'Hand-Graded & Packing',
-            self::STATUS_DISPATCHED => 'Dispatched via Courier',
+            self::STATUS_DISPATCHED => 'Dispatched / In Transit',
             self::STATUS_DELIVERED => 'Delivered',
             self::STATUS_CANCELLED => 'Cancelled',
         ];
@@ -84,8 +98,21 @@ class Order extends Model
         return [
             self::PAYMENT_PENDING => 'Pending (COD)',
             self::PAYMENT_AWAITING_VERIFICATION => 'Awaiting Bank / IBFT Verification',
-            self::PAYMENT_PAID => 'Paid',
+            self::PAYMENT_PAID => 'Paid / Received',
             self::PAYMENT_REFUNDED => 'Refunded',
+        ];
+    }
+
+    public static function courierOptions(): array
+    {
+        return [
+            'TCS' => 'TCS Express',
+            'Leopards' => 'Leopards Courier',
+            'PostEx' => 'PostEx',
+            'M&P' => 'Muller & Phipps (M&P)',
+            'Pakistan Post' => 'Pakistan Post (UMS)',
+            'Skardu Local Dispatch' => 'Skardu Local Rider / Direct',
+            'DHL International' => 'DHL International',
         ];
     }
 }

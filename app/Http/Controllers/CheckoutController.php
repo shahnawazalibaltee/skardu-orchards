@@ -66,7 +66,7 @@ class CheckoutController extends Controller
     public function confirmation(Request $request, string $orderNumber): Response
     {
         $order = Order::query()
-            ->with('items')
+            ->with(['items', 'statusLogs'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
@@ -96,6 +96,13 @@ class CheckoutController extends Controller
                 'shipping_zone_label' => $order->shipping_zone_label,
                 'courier_name' => $order->courier_name,
                 'tracking_number' => $order->tracking_number,
+                'paid_at' => $order->paid_at?->format('j F Y, g:i A'),
+                'dispatched_at' => $order->dispatched_at?->format('j F Y, g:i A'),
+                'delivered_at' => $order->delivered_at?->format('j F Y, g:i A'),
+                'status_logs' => $order->statusLogs->map(fn ($l) => [
+                    'note' => $l->note,
+                    'at' => $l->created_at?->format('d M Y, g:i A'),
+                ])->all(),
                 'gift_note' => $order->gift_note,
                 'subtotal_pkr' => $order->subtotal_pkr,
                 'shipping_pkr' => $order->shipping_pkr,

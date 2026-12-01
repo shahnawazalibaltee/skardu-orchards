@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { formatPKR } from '../composables/useCurrency';
 
@@ -10,9 +10,10 @@ const props = defineProps({
     },
 });
 
-const openCartDrawer = inject('openCartDrawer', null);
 const selectedIndex = ref(0);
 const adding = ref(false);
+const justAdded = ref(false);
+let addedTimer = null;
 
 const activeVariant = computed(() => props.product.variants[selectedIndex.value] || props.product.variants[0]);
 
@@ -25,7 +26,11 @@ function addToBag() {
         {
             preserveScroll: true,
             onSuccess: () => {
-                if (openCartDrawer) openCartDrawer();
+                justAdded.value = true;
+                if (addedTimer) window.clearTimeout(addedTimer);
+                addedTimer = window.setTimeout(() => {
+                    justAdded.value = false;
+                }, 1800);
             },
             onFinish: () => {
                 adding.value = false;
@@ -67,10 +72,16 @@ function addToBag() {
                 <button
                     type="button"
                     class="product-card__buy"
+                    :style="justAdded ? 'background-color: var(--color-burgundy); border-color: var(--color-burgundy); color: var(--color-ivory);' : ''"
                     :disabled="!activeVariant || !activeVariant.in_stock || adding"
                     @click="addToBag"
                 >
-                    <span>{{ !activeVariant?.in_stock ? 'Out of Stock' : adding ? 'Adding...' : 'Add to Bag' }}</span>
+                    <span>
+                        <template v-if="!activeVariant?.in_stock">Out of Stock</template>
+                        <template v-else-if="adding">Adding...</template>
+                        <template v-else-if="justAdded">✓ Added to Bag</template>
+                        <template v-else>Add to Bag</template>
+                    </span>
                     <span v-if="activeVariant" class="tabular-nums">{{ formatPKR(activeVariant.price) }}</span>
                 </button>
             </div>

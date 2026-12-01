@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\Inquiries\Tables;
 
+use App\Models\Inquiry;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -41,6 +44,15 @@ class InquiriesTable
                 ]),
             ])
             ->recordActions([
+                Action::make('mark_replied')
+                    ->label('Mark Replied')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->visible(fn (Inquiry $r) => $r->status !== 'replied')
+                    ->action(function (Inquiry $record) {
+                        $record->update(['status' => 'replied']);
+                        Notification::make()->title('Inquiry marked as Replied')->success()->send();
+                    }),
                 EditAction::make(),
             ]);
     }

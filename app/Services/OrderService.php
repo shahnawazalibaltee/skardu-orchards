@@ -11,9 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Atomic Order Fulfillment & Inventory Deduction Service.
- * Locks inventory rows inside a DB transaction, prevents overselling,
- * creates immutable order snapshots, and clears the cart cleanly.
+ * Atomic Order Fulfillment, Payment Verification & Inventory Service.
  */
 class OrderService
 {
@@ -100,7 +98,14 @@ class OrderService
 
             $order->items()->createMany($lineSnapshots);
 
-            // Persist delivery address for authenticated customer if new
+            $order->statusLogs()->create([
+                'user_id' => $user?->id,
+                'event_type' => 'order_placed',
+                'from_status' => null,
+                'to_status' => $order->order_status,
+                'note' => 'Order placed via ' . ($isBank ? 'Direct Bank Transfer / IBFT / Raast' : 'Cash on Delivery (COD)'),
+            ]);
+
             if ($user) {
                 $exists = $user->addresses()
                     ->where('address_line', $validated['shipping_address'])
@@ -124,7 +129,149 @@ class OrderService
             $this->cartService->clear();
             CatalogService::flushCache();
 
-            return $order->load('items');
+            return $order->load(['items', 'statusLogs']);
+        });
+    }
+
+    public function transitionStatus(Order $order, string $newStatus, ?User $actor = null, ?string $note = null): Order
+    {
+        $oldStatus = $order->order_status;
+
+        $updates = ['order_status' => $newStatus];
+        if ($newStatus === Order::STATUS_DISPATCHED && !$order->dispatched_at) {
+            $updates['dispatched_at'] = now();
+        }
+        if ($newStatus === Order::STATUS_DELIVERED && !$order->delivered_at) {
+            $updates['delivered_at'] = now();
+        }
+
+        $order->update($updates);
+
+        $order->statusLogs()->create([
+            'user_id' => $actor?->id,
+            'event_type' => 'status_change',
+            'from_status' => $oldStatus,
+            'to_status' => $newStatus,
+            'note' => $note ?: ('Order status updated to ' . (Order::orderStatusLabels()[$newStatus] ?? $newStatus)),
+        ]);
+
+        return $order->fresh(['items', 'statusLogs']);
+    }
+
+    public function dispatchOrder(Order $order, string $courierName, string $trackingNumber, ?User $actor = null, ?string $note = null): Order
+    {
+        $oldStatus = $order->order_status;
+
+        $order->update([
+            'order_status' => Order::STATUS_DISPATCHED,
+            'courier_name' => $courierName,
+            'tracking_number' => $trackingNumber,
+            'dispatched_at' => now(),
+        ]);
+
+        $order->statusLogs()->create([
+            'user_id' => $actor?->id,
+            'event_type' => 'dispatch',
+            'from_status' => $oldStatus,
+            'to_status' => Order::STATUS_DISPATCHED,
+            'note' => trim("Dispatched via {$courierName} · Tracking #{$trackingNumber}" . ($note ? " — {$note}" : '')),
+        ]);
+
+        return $order->fresh(['items', 'statusLogs']);
+    }
+
+    public function recordPayment(Order $order, string $paymentStatus, ?User $actor = null, ?string $reference = null, ?string $note = null, bool $autoConfirmOrder = true): Order
+    {
+        $oldPayment = $order->payment_status;
+
+        $updates = [
+            'payment_status' => $paymentStatus,
+            'payment_reference' => $reference ?: $order->payment_reference,
+        ];
+
+        if ($paymentStatus === Order::PAYMENT_PAID) {
+            $updates['paid_at'] = now();
+            if ($autoConfirmOrder && $order->order_status === Order::STATUS_PENDING) {
+                $updates['order_status'] = Order::STATUS_CONFIRMED;
+            }
+        }
+
+        $order->update($updates);
+
+        $label = Order::paymentStatusLabels()[$paymentStatus] ?? $paymentStatus;
+        $refText = $reference ? " (Ref: {$reference})" : '';
+        $order->statusLogs()->create([
+            'user_id' => $actor?->id,
+            'event_type' => 'payment_update',
+            'from_status' => $oldPayment,
+            'to_status' => $paymentStatus,
+            'note' => trim("Payment marked as {$label}{$refText}" . ($note ? " — {$note}" : '')),
+        ]);
+
+        return $order->fresh(['items', 'statusLogs']);
+    }
+
+    public function markDelivered(Order $order, ?User $actor = null, bool $markCodPaid = false, ?string $note = null): Order
+    {
+        $oldStatus = $order->order_status;
+        $updates = [
+            'order_status' => Order::STATUS_DELIVERED,
+            'delivered_at' => now(),
+        ];
+
+        if ($markCodPaid && $order->payment_status !== Order::PAYMENT_PAID) {
+            $updates['payment_status'] = Order::PAYMENT_PAID;
+            $updates['paid_at'] = now();
+        }
+
+        $order->update($updates);
+
+        $order->statusLogs()->create([
+            'user_id' => $actor?->id,
+            'event_type' => 'delivered',
+            'from_status' => $oldStatus,
+            'to_status' => Order::STATUS_DELIVERED,
+            'note' => trim('Parcel delivered to customer' . ($markCodPaid ? ' & COD payment collected' : '') . ($note ? " — {$note}" : '')),
+        ]);
+
+        return $order->fresh(['items', 'statusLogs']);
+    }
+
+    public function cancelAndRestock(Order $order, ?User $actor = null, ?string $reason = null, bool $restock = true): Order
+    {
+        return DB::transaction(function () use ($order, $actor, $reason, $restock) {
+            $oldStatus = $order->order_status;
+            if ($oldStatus === Order::STATUS_CANCELLED) {
+                return $order;
+            }
+
+            if ($restock) {
+                $order->load('items');
+                foreach ($order->items as $item) {
+                    if ($item->product_variant_id) {
+                        ProductVariant::where('id', $item->product_variant_id)
+                            ->increment('stock_quantity', $item->quantity);
+                    }
+                }
+            }
+
+            $order->update([
+                'order_status' => Order::STATUS_CANCELLED,
+                'cancelled_at' => now(),
+                'cancellation_reason' => $reason,
+            ]);
+
+            $order->statusLogs()->create([
+                'user_id' => $actor?->id,
+                'event_type' => 'cancelled',
+                'from_status' => $oldStatus,
+                'to_status' => Order::STATUS_CANCELLED,
+                'note' => trim('Order cancelled' . ($restock ? ' (inventory restored)' : '') . ($reason ? " — {$reason}" : '')),
+            ]);
+
+            CatalogService::flushCache();
+
+            return $order->fresh(['items', 'statusLogs']);
         });
     }
 

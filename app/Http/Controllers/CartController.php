@@ -33,7 +33,9 @@ class CartController extends Controller
         ]);
 
         try {
-            $this->cart->add((int) $data['variant_id'], (int) ($data['quantity'] ?? 1));
+            $snapshot = $this->cart->add((int) $data['variant_id'], (int) ($data['quantity'] ?? 1));
+            $added = collect($snapshot['items'])->firstWhere('variant_id', (int) $data['variant_id']);
+            $label = $added ? "{$added['name']} ({$added['weight']})" : 'harvest lot';
         } catch (\RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -42,7 +44,7 @@ class CartController extends Controller
             return redirect()->route('checkout.index');
         }
 
-        return back()->with('success', 'Added harvest lot to your bag.');
+        return back()->with('success', "Added {$label} to your bag.");
     }
 
     public function update(Request $request, int $variantId): RedirectResponse

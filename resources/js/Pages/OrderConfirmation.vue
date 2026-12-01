@@ -50,9 +50,26 @@ function printReceipt() {
                     </div>
                 </div>
 
+                <div v-if="order.courier_name || order.tracking_number" style="margin-top: 1.25rem; padding: 1.1rem 1.35rem; background: var(--color-orchard-green-tint); border-left: 2px solid var(--color-orchard-green); font-size: 0.9rem;">
+                    <strong style="color: var(--color-orchard-green); display: block; margin-bottom: 0.2rem;">Courier Tracking Assigned</strong>
+                    Courier: <strong>{{ order.courier_name }}</strong>
+                    <span v-if="order.tracking_number"> · Tracking #: <strong>{{ order.tracking_number }}</strong></span>
+                    <span v-if="order.dispatched_at"> · Dispatched {{ order.dispatched_at }}</span>
+                </div>
+
                 <div style="margin-top: 1.5rem; padding: 1.15rem 1.35rem; background: var(--color-cream-soft); border-left: 2px solid var(--color-burgundy); font-size: 0.88rem; line-height: 1.65; color: var(--color-charcoal-secondary);">
-                    <strong style="color: var(--color-burgundy); display: block; margin-bottom: 0.25rem;">Next Step — {{ order.payment_method_name }}</strong>
+                    <strong style="color: var(--color-burgundy); display: block; margin-bottom: 0.25rem;">Next Step — {{ order.payment_method_name }} ({{ order.payment_status }})</strong>
                     {{ order.payment_instructions }}
+                </div>
+
+                <div v-if="order.status_logs && order.status_logs.length" style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-hairline);">
+                    <div class="category-spec__label" style="margin-bottom: 0.65rem;">Order Status Timeline</div>
+                    <ul style="display: grid; gap: 0.45rem; font-size: 0.86rem; color: var(--color-charcoal-secondary);">
+                        <li v-for="(log, idx) in order.status_logs" :key="idx" style="display: flex; justify-content: space-between; gap: 1rem;">
+                            <span>— {{ log.note }}</span>
+                            <span style="color: var(--color-walnut); white-space: nowrap;">{{ log.at }}</span>
+                        </li>
+                    </ul>
                 </div>
 
                 <div v-if="order.gift_note" style="margin-top: 1rem; font-size: 0.88rem; color: var(--color-walnut);">

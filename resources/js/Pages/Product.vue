@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
@@ -12,13 +12,12 @@ const props = defineProps({
     relatedProducts: { type: Array, default: () => [] },
 });
 
-const openCartDrawer = inject('openCartDrawer', null);
-
 const activeImage = ref(props.product.image);
 const selectedIndex = ref(0);
 const qty = ref(1);
 const openAccordion = ref('ingredients');
 const submitting = ref(false);
+const justAdded = ref(false);
 
 watch(() => props.product.id, () => {
     activeImage.value = props.product.image;
@@ -42,7 +41,10 @@ function addToBag(goToCheckout = false) {
         {
             preserveScroll: !goToCheckout,
             onSuccess: () => {
-                if (!goToCheckout && openCartDrawer) openCartDrawer();
+                if (!goToCheckout) {
+                    justAdded.value = true;
+                    window.setTimeout(() => { justAdded.value = false; }, 1800);
+                }
             },
             onFinish: () => {
                 submitting.value = false;
@@ -144,7 +146,7 @@ function toggleAcc(key) {
                                 :disabled="!activeVariant?.in_stock || submitting"
                                 @click="addToBag(false)"
                             >
-                                {{ !activeVariant?.in_stock ? 'Out of Stock' : submitting ? 'Adding...' : `Add to Bag — ${formatPKR(lineTotal)}` }}
+                                {{ !activeVariant?.in_stock ? 'Out of Stock' : submitting ? 'Adding...' : justAdded ? '✓ Added to Bag' : `Add to Bag — ${formatPKR(lineTotal)}` }}
                             </button>
                         </div>
 

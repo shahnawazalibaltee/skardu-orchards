@@ -152,4 +152,50 @@ class StorefrontCommerceTest extends TestCase
                 ->assertStatus(200, "Failed Filament route: {$url}");
         }
     }
+
+    public function test_admin_order_fulfillment_lifecycle_invoice_and_cancel_restock(): void
+    {
+        $admin = User::where('email', 'admin@skarduorchards.com')->firstOrFail();
+        $variant = ProductVariant::where('sku', 'SO-WAL-500')->firstOrFail();
+        $initialStock = $variant->stock_quantity;
+
+        // Place order via bank transfer
+        $this->post('/cart/items', ['variant_id' => $variant->id, 'quantity' => 3]);
+        $this->post('/checkout', [
+            'customer_name' => 'Bilal Hassan',
+            'customer_email' => 'bilal@example.com',
+            'customer_phone' => '+92 333 1112223',
+            'shipping_address' => 'Street 5, Gulberg III',
+            'shipping_city' => 'Lahore',
+            'shipping_province' => 'Punjab',
+            'shipping_zone_code' => 'major',
+            'payment_method' => 'bank_transfer',
+        ])->assertRedirect();
+
+        $order = Order::firstOrFail();
+        $this->assertEquals($initialStock - 3, $variant->fresh()->stock_quantity);
+        $this->assertEquals(Order::PAYMENT_AWAITING_VERIFICATION, $order->payment_status);
+
+        $orderService = app(\App\Services\OrderService::class);
+
+        // 1. Verify Bank / IBFT Payment -> auto-confirms order
+        $order = $orderService->recordPayment($order, Order::PAYMENT_PAID, $admin, 'IBFT-909112');
+        $this->assertEquals(Order::PAYMENT_PAID, $order->payment_status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->order_status);
+
+        // 2. Dispatch with Courier & Tracking
+        $order = $orderService->dispatchOrder($order, 'TCS', '77401928371', $admin);
+        $this->assertEquals(Order::STATUS_DISPATCHED, $order->order_status);
+        $this->assertEquals('77401928371', $order->tracking_number);
+
+        // 3. Admin can render printable invoice & edit page
+        $this->actingAs($admin)->get(route('admin.orders.invoice', $order))->assertStatus(200);
+        $this->actingAs($admin)->get("/admin/orders/{$order->id}/edit")->assertStatus(200);
+
+        // 4. Cancel & Restock restores deducted inventory atomically
+        $order = $orderService->cancelAndRestock($order, $admin, 'Customer requested cancellation', true);
+        $this->assertEquals(Order::STATUS_CANCELLED, $order->order_status);
+        $this->assertEquals($initialStock, $variant->fresh()->stock_quantity);
+        $this->assertGreaterThanOrEqual(4, $order->statusLogs()->count());
+    }
 }

@@ -7,7 +7,7 @@ defineOptions({ layout: MainLayout });
 
 <template>
     <Head title="Our Origin — Skardu & Baltistan">
-        <meta name="description" content="Discover the terroir of Skardu and Gilgit-Baltistan: 2,228m Karakoram valleys, glacial snowmelt irrigation, heirloom orchard varieties, and our June–October harvest calendar." />
+        <meta head-key="description" name="description" content="Discover the terroir of Skardu and Gilgit-Baltistan: 2,228m Karakoram valleys, glacial snowmelt irrigation, heirloom orchard varieties, and our June–October harvest calendar." />
     </Head>
 
     <section class="page-hero page-hero--cream">

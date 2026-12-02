@@ -20,7 +20,7 @@
         ];
     @endphp
     <title inertia>{{ $seoData['title'] }}</title>
-    <meta name="description" content="{{ $seoData['description'] }}">
+    <meta name="description" content="{{ $seoData['description'] }}" data-inertia="description">
     <meta name="robots" content="{{ $seoData['robots'] }}">
     <link rel="canonical" href="{{ $seoData['canonical'] }}">
     <link rel="icon" type="image/png" href="/favicon.png">

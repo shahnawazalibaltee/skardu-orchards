@@ -47,7 +47,7 @@ function resetFilters() {
 
 <template>
     <Head title="Shop All Harvests">
-        <meta name="description" content="Explore all SKARDU ORCHARDS single-valley harvests: sun-dried Halman & Marghulam apricots, hand-cracked mountain walnuts, white mulberries, sour cherries, and linen gift collections." />
+        <meta head-key="description" name="description" content="Explore all SKARDU ORCHARDS single-valley harvests: sun-dried Halman & Marghulam apricots, hand-cracked mountain walnuts, white mulberries, sour cherries, and linen gift collections." />
     </Head>
 
     <section class="page-hero">

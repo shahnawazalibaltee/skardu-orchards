@@ -7,7 +7,7 @@ defineOptions({ layout: MainLayout });
 
 <template>
     <Head title="Our Story">
-        <meta name="description" content="The story behind SKARDU ORCHARDS: partnering directly with Baltistan orchard families to share naturally sun-dried apricots, mountain walnuts, mulberries, and sour cherries." />
+        <meta head-key="description" name="description" content="The story behind SKARDU ORCHARDS: partnering directly with Baltistan orchard families to share naturally sun-dried apricots, mountain walnuts, mulberries, and sour cherries." />
     </Head>
 
     <section class="page-hero">

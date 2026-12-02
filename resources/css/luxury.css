@@ -1316,3 +1316,61 @@ html {
   }
 }
 
+/* Mobile Card Copy Wrapping & Button Overflow Protection (<= 640px) */
+@media (max-width: 640px) {
+  .btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+    padding-inline: 1.25rem;
+  }
+
+  .category-card__meta,
+  .process-visual__caption {
+    flex-wrap: wrap;
+    gap: 0.3rem 0.85rem;
+  }
+
+  .category-card__details {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .category-card__tagline {
+    max-width: none;
+  }
+}
+
+/* Clean Archival Print Stylesheet (Customer Order Receipt & Editorial Pages) */
+@media print {
+  body::before,
+  .skip-link,
+  .announcement-bar,
+  .site-header,
+  .site-footer,
+  .drawer,
+  .drawer-backdrop,
+  .toast-notice,
+  .pdp-mobile-sticky,
+  .receipt-actions {
+    display: none !important;
+  }
+
+  body,
+  .editorial-band {
+    background: #FFFFFF !important;
+    padding: 0 !important;
+  }
+
+  .receipt-card {
+    max-width: none !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .editorial-table {
+    min-width: 0 !important;
+  }
+}
+

@@ -284,6 +284,10 @@ class StorefrontController extends Controller
                 'q' => 'How long does nationwide Pakistan delivery take?',
                 'a' => 'Orders typically arrive within 2–4 working days in Gilgit-Baltistan, 3–5 working days in Islamabad, Rawalpindi, Lahore, and Karachi, and 4–7 working days for other Pakistani cities. Delivery is complimentary on orders over PKR 6,000.',
             ],
+            [
+                'q' => 'Do you ship internationally?',
+                'a' => 'Direct retail checkout currently serves addresses across Pakistan. For international wholesale, gifting, or export allocations to the GCC, UK, Europe, or North America, please reach our trade desk via the Wholesale & Partnerships page.',
+            ],
         ];
 
         SeoService::share([

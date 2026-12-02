@@ -150,8 +150,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Head :title="product.name">
-        <meta name="description" :content="product.short_description" />
+    <Head :title="product.meta_title || product.name">
+        <meta head-key="description" name="description" :content="product.meta_description || product.short_description" />
     </Head>
 
     <section class="pdp-section">

@@ -50,6 +50,7 @@ function addGiftBox() {
 <template>
     <Head title="">
         <meta
+            head-key="description"
             name="description"
             content="SKARDU ORCHARDS brings naturally sun-dried apricots, hand-cracked mountain walnuts, dried white mulberries, sour cherries, and curated gift boxes directly from the high valleys of Skardu, Gilgit-Baltistan, Pakistan."
         />

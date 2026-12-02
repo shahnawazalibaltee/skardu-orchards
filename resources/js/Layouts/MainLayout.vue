@@ -235,7 +235,7 @@ onUnmounted(() => {
                             placeholder="Search apricots, walnuts, mulberries, gifts..."
                             autocomplete="off"
                         />
-                        <button type="button" class="drawer__close" @click="searchOpen = false" aria-label="Close search">Close ✕</button>
+                        <button type="button" class="drawer__close" style="white-space: nowrap; flex-shrink: 0;" @click="searchOpen = false" aria-label="Close search">Close ✕</button>
                     </form>
                     <div class="search-bar__results">
                         <template v-if="searchResults.length">
@@ -471,7 +471,8 @@ onUnmounted(() => {
                         <li><Link href="/our-story" class="mobile-nav-list__link" @click="closeDrawers"><span>Our Story</span><span>→</span></Link></li>
                         <li><Link href="/quality-sourcing" class="mobile-nav-list__link" @click="closeDrawers"><span>Quality &amp; Sourcing</span><span>→</span></Link></li>
                         <li><Link href="/wholesale" class="mobile-nav-list__link" @click="closeDrawers"><span>Wholesale &amp; Trade</span><span>→</span></Link></li>
-                        <li><Link href="/faqs" class="mobile-nav-list__link" @click="closeDrawers"><span>FAQs &amp; Shipping</span><span>→</span></Link></li>
+                        <li><Link href="/faqs" class="mobile-nav-list__link" @click="closeDrawers"><span>Frequently Asked Questions</span><span>→</span></Link></li>
+                        <li><Link href="/shipping-returns" class="mobile-nav-list__link" @click="closeDrawers"><span>Shipping &amp; Returns</span><span>→</span></Link></li>
                         <li><Link href="/contact" class="mobile-nav-list__link" @click="closeDrawers"><span>Contact Us</span><span>→</span></Link></li>
                     </ul>
                 </nav>

@@ -78,7 +78,7 @@ function submitCorporate() {
 
 <template>
     <Head title="Gift Collections">
-        <meta name="description" content="Curated warm-ivory linen presentation gift boxes from SKARDU ORCHARDS featuring Baltistan dried apricots, mountain walnuts, mulberries, and sour cherries." />
+        <meta head-key="description" name="description" content="Curated warm-ivory linen presentation gift boxes from SKARDU ORCHARDS featuring Baltistan dried apricots, mountain walnuts, mulberries, and sour cherries." />
     </Head>
 
     <section class="page-hero page-hero--burgundy">

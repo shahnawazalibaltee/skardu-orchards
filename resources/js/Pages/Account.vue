@@ -76,7 +76,7 @@ function deleteAddress(id) {
                     <h1 class="page-hero__title">Your <em>Account</em> &amp; Orders</h1>
                 </div>
                 <div v-if="user" style="display: flex; flex-wrap: wrap; gap: 0.85rem;">
-                    <a v-if="user.is_admin" href="/admin" class="btn btn--primary">Open Filament Admin</a>
+                    <a v-if="user.is_admin" href="/admin" class="btn btn--primary">Open Admin Portal</a>
                     <button type="button" class="btn btn--outline" @click="submitLogout">Sign Out</button>
                 </div>
             </div>
@@ -146,14 +146,14 @@ function deleteAddress(id) {
                         </div>
                         <div v-for="o in orders" :key="o.order_number" class="order-card">
                             <div class="order-card__head">
-                                <div>
+                                <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.85rem;">
                                     <strong style="font-family: var(--font-serif); font-size: 1.35rem;">{{ o.order_number }}</strong>
-                                    <span style="margin-left: 0.85rem; font-size: 0.8rem; color: var(--color-walnut);">{{ o.placed_at }}</span>
+                                    <span style="font-size: 0.8rem; color: var(--color-walnut);">{{ o.placed_at }}</span>
                                 </div>
                                 <span style="font-size: 0.72rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--color-orchard-green);">{{ o.status_label }}</span>
                             </div>
                             <p style="margin: 0.9rem 0; font-size: 0.9rem; color: var(--color-charcoal-secondary);">{{ o.items_summary }}</p>
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
                                 <span class="tabular-nums" style="font-weight: 500;">Total: {{ formatPKR(o.total_pkr) }}</span>
                                 <Link :href="`/orders/${o.order_number}/confirmation`" class="btn--ghost-link">View Receipt →</Link>
                             </div>
@@ -178,9 +178,9 @@ function deleteAddress(id) {
                     </div>
                     <div v-for="o in orders" :key="o.order_number" class="order-card">
                         <div class="order-card__head">
-                            <div>
+                            <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.85rem;">
                                 <strong style="font-family: var(--font-serif); font-size: 1.35rem;">{{ o.order_number }}</strong>
-                                <span style="margin-left: 0.85rem; font-size: 0.8rem; color: var(--color-walnut);">{{ o.placed_at }}</span>
+                                <span style="font-size: 0.8rem; color: var(--color-walnut);">{{ o.placed_at }}</span>
                             </div>
                             <span style="font-size: 0.72rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--color-orchard-green);">{{ o.status_label }}</span>
                         </div>

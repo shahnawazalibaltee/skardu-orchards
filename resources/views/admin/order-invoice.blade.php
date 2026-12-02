@@ -2,30 +2,33 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Dispatch Invoice &amp; Packing Slip — {{ $order->order_number }}</title>
     <style>
         * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', -apple-system, sans-serif; color: #23201E; background: #F7F5F0; margin: 0; padding: 32px; }
-        .sheet { max-width: 820px; margin: 0 auto; background: #FFF; border: 1px solid #D9CFC2; padding: 40px 44px; }
-        .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #D9CFC2; padding-bottom: 24px; }
+        body { font-family: 'Segoe UI', -apple-system, sans-serif; color: #23201E; background: #F7F5F0; margin: 0; padding: clamp(14px, 3vw, 32px); }
+        .sheet { max-width: 820px; margin: 0 auto; background: #FFF; border: 1px solid #D9CFC2; padding: clamp(20px, 4vw, 40px) clamp(18px, 4.5vw, 44px); }
+        .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 1px solid #D9CFC2; padding-bottom: 24px; }
         .logo { height: 64px; width: auto; }
         .doc-title { text-align: right; }
         .doc-title h1 { margin: 0; font-family: Georgia, serif; font-size: 24px; color: #542C2C; font-weight: 400; }
         .doc-title p { margin: 4px 0 0; font-size: 12px; color: #6B5444; letter-spacing: 0.08em; text-transform: uppercase; }
         .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; padding: 22px 0; border-bottom: 1px solid #EAE2D7; font-size: 13px; line-height: 1.55; }
         .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #6B5444; margin-bottom: 6px; font-weight: 600; }
-        table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 13px; }
-        th { text-align: left; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #542C2C; border-bottom: 1px solid #542C2C; padding: 10px 0; }
-        td { padding: 12px 0; border-bottom: 1px solid #EAE2D7; vertical-align: top; }
-        .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 13px; min-width: 520px; }
+        th { text-align: left; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #542C2C; border-bottom: 1px solid #542C2C; padding: 10px 8px 10px 0; }
+        td { padding: 12px 8px 12px 0; border-bottom: 1px solid #EAE2D7; vertical-align: top; }
+        .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .totals { max-width: 300px; margin: 20px 0 0 auto; font-size: 13px; }
         .totals-row { display: flex; justify-content: space-between; padding: 6px 0; }
         .totals-row.grand { border-top: 1px solid #542C2C; margin-top: 8px; padding-top: 10px; font-size: 16px; font-weight: 600; color: #542C2C; }
         .cod-box { margin-top: 22px; padding: 14px 16px; background: #F7F5F0; border-left: 3px solid #542C2C; font-size: 13px; }
-        .actions { max-width: 820px; margin: 0 auto 18px; display: flex; justify-content: space-between; }
+        .actions { max-width: 820px; margin: 0 auto 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
         .btn { background: #542C2C; color: #F7F5F0; border: 0; padding: 10px 18px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; text-decoration: none; }
         .btn-outline { background: transparent; color: #542C2C; border: 1px solid #542C2C; }
-        @media print { body { background: #FFF; padding: 0; } .sheet { border: 0; padding: 10px; } .actions { display: none; } }
+        @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } .doc-title { text-align: left; } }
+        @media print { body { background: #FFF; padding: 0; } .sheet { border: 0; padding: 10px; } .actions { display: none; } table { min-width: 0; } }
     </style>
 </head>
 <body>
@@ -79,6 +82,7 @@
             </div>
         </div>
 
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -108,6 +112,7 @@
                 @endforeach
             </tbody>
         </table>
+        </div>
 
         <div class="totals">
             <div class="totals-row"><span>Subtotal</span><span>PKR {{ number_format($order->subtotal_pkr) }}</span></div>

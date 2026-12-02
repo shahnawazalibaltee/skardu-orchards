@@ -13,8 +13,8 @@ defineProps({
 </script>
 
 <template>
-    <Head :title="category.name">
-        <meta name="description" :content="category.tagline" />
+    <Head :title="category.meta_title || category.name">
+        <meta head-key="description" name="description" :content="category.meta_description || category.tagline" />
     </Head>
 
     <nav class="category-nav-strip" aria-label="Switch harvest category">

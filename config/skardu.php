@@ -51,7 +51,7 @@ return [
             'summary' => 'Transfer directly via Pakistani mobile banking (IBFT or Raast) quoting your assigned Order Number.',
             'instructions' => env(
                 'SKARDU_BANK_INSTRUCTIONS',
-                'Account Title: SKARDU ORCHARDS (configure SKARDU_BANK_INSTRUCTIONS in .env with official Bank Name, IBAN & Raast ID). Share your transfer slip with your Order Number for priority dispatch.'
+                'Account Title: SKARDU ORCHARDS. Our dispatch desk will share official IBFT / Raast transfer details via WhatsApp or email upon order verification. Quote your assigned Order Number on your transfer slip for priority dispatch.'
             ),
         ],
     ],

@@ -11,7 +11,15 @@
         </image:image>
     </url>
     <url><loc>{{ url('/shop') }}</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
-    <url><loc>{{ url('/gifts') }}</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+    <url>
+        <loc>{{ url('/gifts') }}</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.9</priority>
+        <image:image>
+            <image:loc>{{ url('/assets/images/cat-gift-collections.jpg') }}</image:loc>
+            <image:title>SKARDU ORCHARDS — Luxury Linen Gift Collections</image:title>
+        </image:image>
+    </url>
     <url><loc>{{ url('/our-story') }}</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
     <url><loc>{{ url('/our-origin') }}</loc><changefreq>monthly</changefreq><priority>0.85</priority></url>
     <url><loc>{{ url('/our-process') }}</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -23,6 +31,7 @@
     <url><loc>{{ url('/privacy-policy') }}</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
     <url><loc>{{ url('/terms') }}</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
     @foreach ($categories as $category)
+    @if ($category['slug'] !== 'gift-collections')
     <url>
         <loc>{{ url('/collections/' . $category['slug']) }}</loc>
         @if (!empty($category['updated_at']))<lastmod>{{ $category['updated_at'] }}</lastmod>@endif
@@ -33,6 +42,7 @@
             <image:title>{{ $category['name'] }} — SKARDU ORCHARDS</image:title>
         </image:image>
     </url>
+    @endif
     @endforeach
     @foreach ($products as $product)
     <url>

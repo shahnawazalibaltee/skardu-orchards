@@ -25,7 +25,7 @@ function printReceipt() {
                     <span class="eyebrow"><span class="eyebrow__dot"></span><span>Order Received · {{ order.order_number }}</span></span>
                     <h1 class="display-heading" style="margin-top: 0.75rem;">Thank You, {{ order.customer_name }}</h1>
                     <p style="color: var(--color-charcoal-secondary); margin-top: 0.65rem;">
-                        Your harvest order has been confirmed in our MySQL ledger and assigned reference {{ order.order_number }}.
+                        Your harvest order has been confirmed in our Skardu dispatch ledger and assigned reference {{ order.order_number }}.
                     </p>
                 </div>
 
@@ -100,7 +100,7 @@ function printReceipt() {
                     <div class="summary-line summary-line--total"><span>Total</span><strong class="tabular-nums">{{ formatPKR(order.total_pkr) }}</strong></div>
                 </div>
 
-                <div style="margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--border-hairline); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;">
+                <div class="receipt-actions" style="margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--border-hairline); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;">
                     <button type="button" class="btn btn--outline" @click="printReceipt">Print Receipt</button>
                     <div style="display: flex; flex-wrap: wrap; gap: 0.85rem;">
                         <Link href="/account" class="btn btn--outline">View in Account</Link>

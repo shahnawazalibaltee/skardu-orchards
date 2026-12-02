@@ -29,7 +29,7 @@ defineOptions({ layout: MainLayout });
                 <div class="standard-block">
                     <span class="eyebrow">Standard I</span>
                     <h2 class="standard-block__title" style="margin-top: 0.65rem;">Single-Valley Traceability</h2>
-                    <p class="standard-block__body">We purchase directly from partner orchard families in Skardu, Shigar, Kachura, Satpara, and Khaplu rather than buying unlabelled mixed sacks from regional wholesale brokers.</p>
+                    <p class="standard-block__body">We purchase directly from partner orchard families in Skardu, Shigar, Kharmang, Kachura, Satpara, and Khaplu rather than buying unlabelled mixed sacks from regional wholesale brokers.</p>
                 </div>
                 <div class="standard-block">
                     <span class="eyebrow">Standard II</span>

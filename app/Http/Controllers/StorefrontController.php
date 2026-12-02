@@ -160,7 +160,7 @@ class StorefrontController extends Controller
     {
         SeoService::share([
             'title' => 'Our Story — Family Orchard Heritage in Baltistan | SKARDU ORCHARDS',
-            'description' => 'How SKARDU ORCHARDS partners directly with Balti orchard families across Skardu, Shigar, Kachura, and Khaplu to preserve unsulfured high-valley dried fruit craft.',
+            'description' => 'How SKARDU ORCHARDS partners directly with Balti orchard families across Skardu, Shigar, Kharmang, Kachura, and Khaplu to preserve unsulfured high-valley dried fruit craft.',
             'canonical' => url('/our-story'),
             'image' => '/assets/images/story-orchard-farmer.jpg',
             'schemas' => [
@@ -178,7 +178,7 @@ class StorefrontController extends Controller
     {
         SeoService::share([
             'title' => 'Skardu & Baltistan Origin — Glacial Orchards & Harvest Calendar | SKARDU ORCHARDS',
-            'description' => 'Explore the 2,228m desert-alpine terroir of Skardu, Shigar, Khaplu, Kachura & Satpara—glacial meltwater terraces and the June–October Baltistan harvest calendar.',
+            'description' => 'Explore the 2,228m–2,750m desert-alpine terroir of Skardu, Shigar, Kharmang, Khaplu, Kachura & Satpara—glacial meltwater terraces and the June–October Baltistan harvest calendar.',
             'canonical' => url('/our-origin'),
             'image' => '/assets/images/origin-skardu-valley.jpg',
             'schemas' => [

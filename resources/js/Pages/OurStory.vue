@@ -43,7 +43,7 @@ defineOptions({ layout: MainLayout });
                     <div class="editorial-prose">
                         <p>Walk through a Skardu orchard in late July and the contrast with commercial agriculture is immediate. There are no vast monoculture tracts or mechanical harvesters. Instead, gnarled apricot, walnut, mulberry, and cherry trees stand behind low hand-built granite walls, fed by icy channels cut decades ago from mountain snowmelt.</p>
                         <p>Yet when Baltistan fruit entered conventional wholesale markets, its identity disappeared. Exceptional single-valley harvests were mixed indiscriminately with lower-grade lots, chemically bleached with sulfur to achieve an artificial bright orange sheen, and packed without telling customers where the fruit came from or who grew it.</p>
-                        <p>SKARDU ORCHARDS was created to reverse that path. We work directly with trusted grower families across Skardu, Shigar, Kachura, Satpara, and Khaplu—paying fairly for selective hand-picking, respecting slow natural sun drying, and presenting every lot with international discipline and quiet honesty.</p>
+                        <p>SKARDU ORCHARDS was created to reverse that path. We work directly with trusted grower families across Skardu, Shigar, Kharmang, Kachura, Satpara, and Khaplu—paying fairly for selective hand-picking, respecting slow natural sun drying, and presenting every lot with international discipline and quiet honesty.</p>
                     </div>
                 </div>
             </div>

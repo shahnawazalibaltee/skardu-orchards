@@ -61,7 +61,7 @@ function resetFilters() {
                     <h1 class="page-hero__title">The Complete <em>Harvest</em> Ledger</h1>
                 </div>
                 <p class="page-hero__lead">
-                    Every lot below is sourced directly from partner family orchards across Skardu, Shigar, Kachura, Satpara, and Khaplu—naturally sun-dried without sulfur, refined sugar, or glazing oils.
+                    Every lot below is sourced directly from partner family orchards across Skardu, Shigar, Kharmang, Kachura, Satpara, and Khaplu—naturally sun-dried without sulfur, refined sugar, or glazing oils.
                 </p>
             </div>
         </div>

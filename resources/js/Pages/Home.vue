@@ -110,10 +110,11 @@ function addGiftBox() {
         <div class="container">
             <ul class="valley-ribbon__list">
                 <li class="valley-ribbon__item"><span>Skardu Valley</span><span class="valley-ribbon__alt">2,228m</span></li>
-                <li class="valley-ribbon__item"><span>Shigar Terraces</span><span class="valley-ribbon__alt">2,350m</span></li>
-                <li class="valley-ribbon__item"><span>Khaplu Orchards</span><span class="valley-ribbon__alt">2,520m</span></li>
-                <li class="valley-ribbon__item"><span>Satpara Uplands</span><span class="valley-ribbon__alt">2,610m</span></li>
-                <li class="valley-ribbon__item"><span>Kachura Slopes</span><span class="valley-ribbon__alt">2,240m</span></li>
+                <li class="valley-ribbon__item"><span>Shigar Terraces</span><span class="valley-ribbon__alt">2,300m</span></li>
+                <li class="valley-ribbon__item"><span>Kachura Slopes</span><span class="valley-ribbon__alt">2,480m</span></li>
+                <li class="valley-ribbon__item"><span>Kharmang Valley</span><span class="valley-ribbon__alt">2,550m</span></li>
+                <li class="valley-ribbon__item"><span>Khaplu Orchards</span><span class="valley-ribbon__alt">2,600m</span></li>
+                <li class="valley-ribbon__item"><span>Satpara Uplands</span><span class="valley-ribbon__alt">2,630m</span></li>
             </ul>
         </div>
     </div>
@@ -327,7 +328,7 @@ function addGiftBox() {
                             <span class="journey-step__num">01</span>
                             <div>
                                 <h3 class="journey-step__title">Glacial-Fed Terraces</h3>
-                                <div class="journey-step__loc">Skardu, Shigar &amp; Khaplu</div>
+                                <div class="journey-step__loc">Skardu, Shigar, Kharmang &amp; Khaplu</div>
                                 <p class="journey-step__body">Trees rooted in mineral-rich mountain soil are irrigated by pure glacial runoff guided along hand-laid stone courses.</p>
                             </div>
                         </li>
@@ -453,7 +454,7 @@ function addGiftBox() {
                             SKARDU ORCHARDS was founded on a simple conviction: the orchards of Gilgit-Baltistan produce some of the finest dried fruits and mountain nuts on earth, yet rarely reach customers with the care, traceability, and dignity they deserve.
                         </p>
                         <p>
-                            By working directly with family growers across Skardu, Shigar, Kachura, and Khaplu, we honour both the agricultural heritage of the valley and the expectations of discerning kitchens across Pakistan and beyond—offering pure harvests with honest provenance from branch to table.
+                            By working directly with family growers across Skardu, Shigar, Kharmang, Kachura, and Khaplu, we honour both the agricultural heritage of the valley and the expectations of discerning kitchens across Pakistan and beyond—offering pure harvests with honest provenance from branch to table.
                         </p>
                     </div>
 

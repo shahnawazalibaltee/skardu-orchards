@@ -7,7 +7,7 @@ defineOptions({ layout: MainLayout });
 
 <template>
     <Head title="Our Origin — Skardu & Baltistan">
-        <meta head-key="description" name="description" content="Discover the terroir of Skardu and Gilgit-Baltistan: 2,228m Karakoram valleys, glacial snowmelt irrigation, heirloom orchard varieties, and our June–October harvest calendar." />
+        <meta head-key="description" name="description" content="Discover the terroir of Skardu and Gilgit-Baltistan: 2,228m–2,750m Karakoram valleys across Skardu, Shigar, Kharmang, Khaplu, Kachura and Satpara, glacial snowmelt irrigation, and our June–October harvest calendar." />
     </Head>
 
     <section class="page-hero page-hero--cream">
@@ -32,10 +32,10 @@ defineOptions({ layout: MainLayout });
             </figure>
 
             <dl class="origin-facts">
-                <div class="origin-fact"><dt class="origin-fact__label">Orchard Elevation Band</dt><dd class="origin-fact__value tabular-nums">2,180–2,700m</dd></div>
+                <div class="origin-fact"><dt class="origin-fact__label">Orchard Elevation Band</dt><dd class="origin-fact__value tabular-nums">2,230–2,750m</dd></div>
                 <div class="origin-fact"><dt class="origin-fact__label">Annual Rainfall</dt><dd class="origin-fact__value tabular-nums">&lt; 220mm</dd></div>
                 <div class="origin-fact"><dt class="origin-fact__label">Water Source</dt><dd class="origin-fact__value">Glacial Melt</dd></div>
-                <div class="origin-fact"><dt class="origin-fact__label">Partner Valleys</dt><dd class="origin-fact__value tabular-nums">5 Sub-Valleys</dd></div>
+                <div class="origin-fact"><dt class="origin-fact__label">Partner Valleys</dt><dd class="origin-fact__value tabular-nums">6 Valleys</dd></div>
             </dl>
         </div>
     </section>
@@ -66,10 +66,11 @@ defineOptions({ layout: MainLayout });
                         <tr><th>Valley / Terrace</th><th>Elevation</th><th>Signature Harvest</th><th>Harvest Window</th><th>Terroir Character</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>Kachura Valley</strong></td><td class="tabular-nums">2,240m</td><td>White Mulberries (<em>Shahtoot</em>)</td><td>June – Early July</td><td>Sheltered lakeside slopes along clear meltwater courses yielding crisp, honey-sweet berries.</td></tr>
-                        <tr><td><strong>Satpara High Terraces</strong></td><td class="tabular-nums">2,550m – 2,650m</td><td>Sour &amp; Sweet Mountain Cherries</td><td>Late June</td><td>Cool alpine altitude fostering bright, wine-dark acidity and compact berry density.</td></tr>
-                        <tr><td><strong>Shigar &amp; Central Skardu</strong></td><td class="tabular-nums">2,280m – 2,420m</td><td>Halman &amp; Marghulam Apricots</td><td>July – August</td><td>Broad sun-exposed river terraces producing Baltistan’s most aromatic heirloom apricots.</td></tr>
-                        <tr><td><strong>Khaplu &amp; Upper Terraces</strong></td><td class="tabular-nums">2,400m – 2,700m</td><td>Paper-Shell Mountain Walnuts</td><td>September – October</td><td>Long cool autumn maturation giving light-amber kernels with clean, creamy richness.</td></tr>
+                        <tr><td><strong>Kachura Valley</strong></td><td class="tabular-nums">2,300m – 2,500m</td><td>White Mulberries (<em>Shahtoot</em>) &amp; Apricots</td><td>June – Early July</td><td>Sheltered lakeside terraces around Lower and Upper Kachura nourished by clear glacial streams, yielding crisp, honey-sweet berries.</td></tr>
+                        <tr><td><strong>Satpara High Terraces</strong></td><td class="tabular-nums">2,600m – 2,640m</td><td>Sour &amp; Sweet Mountain Cherries</td><td>Mid-June – July</td><td>Cool alpine altitude surrounding Satpara Lake fostering vivid, wine-dark acidity and compact berry density.</td></tr>
+                        <tr><td><strong>Shigar &amp; Central Skardu</strong></td><td class="tabular-nums">2,230m – 2,400m</td><td>Halman &amp; Marghulam Apricots</td><td>Late June – August</td><td>Broad sun-exposed river terraces along the Indus and Shigar valleys producing Baltistan’s benchmark heirloom drying apricots.</td></tr>
+                        <tr><td><strong>Kharmang Valley (Tolti)</strong></td><td class="tabular-nums">2,400m – 2,750m</td><td>Sun-Dried Apricots, Sweet Kernels &amp; Walnuts</td><td>July – October</td><td>Glacial-fed upper Indus terraces around Tolti and Manthokha prized across Baltistan for intensely sweet apricots, crisp kernels, and autumn walnuts.</td></tr>
+                        <tr><td><strong>Khaplu &amp; Ghanche Terraces</strong></td><td class="tabular-nums">2,550m – 2,750m</td><td>Paper-Shell Mountain Walnuts (<em>Akhrot</em>)</td><td>September – October</td><td>Long, cool eastern Baltistan maturation along the Shyok Valley giving light-amber kernels with clean, creamy richness.</td></tr>
                     </tbody>
                 </table>
             </div>

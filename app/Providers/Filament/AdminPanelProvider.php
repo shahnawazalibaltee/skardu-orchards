@@ -29,6 +29,10 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->spa()
+            ->spaUrlExceptions([
+                '*/admin/orders/*/invoice',
+            ])
             ->darkMode(false)
             ->font('DM Sans')
             ->brandName('SKARDU ORCHARDS')

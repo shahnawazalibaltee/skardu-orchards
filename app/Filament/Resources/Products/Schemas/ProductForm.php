@@ -50,7 +50,7 @@ class ProductForm
                     Repeater::make('variants')
                         ->relationship()
                         ->orderColumn('sort_order')
-                        ->columns(6)
+                        ->columns(3)
                         ->schema([
                             TextInput::make('sku')->label('SKU')->required()->maxLength(64),
                             TextInput::make('weight_label')->label('Pack Size')->required()->placeholder('250g'),

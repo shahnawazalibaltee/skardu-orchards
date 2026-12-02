@@ -26,7 +26,6 @@ class OrdersTable
     {
         return $table
             ->defaultSort('placed_at', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->withCount('items'))
             ->columns([
                 TextColumn::make('order_number')
                     ->label('Order #')

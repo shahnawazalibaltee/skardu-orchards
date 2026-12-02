@@ -80,11 +80,11 @@ function submitContact() {
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="ct-email">Email Address *</label>
-                            <input id="ct-email" v-model="form.email" class="form-input" type="email" required />
+                            <input id="ct-email" v-model="form.email" class="form-input" type="email" inputmode="email" autocomplete="email" required />
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="ct-phone">Phone / WhatsApp</label>
-                            <input id="ct-phone" v-model="form.phone" class="form-input" type="tel" placeholder="+92 3XX XXXXXXX" />
+                            <input id="ct-phone" v-model="form.phone" class="form-input" type="tel" inputmode="tel" autocomplete="tel" placeholder="+92 3XX XXXXXXX" />
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="ct-topic">Subject</label>

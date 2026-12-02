@@ -70,6 +70,11 @@ provide('showToast', showToast);
 
 const currentPath = computed(() => page.url.split('?')[0]);
 
+watch(currentPath, () => {
+    closeDrawers();
+    searchOpen.value = false;
+});
+
 function isActive(prefixes) {
     return prefixes.some((p) => (p === '/' ? currentPath.value === '/' : currentPath.value.startsWith(p)));
 }
@@ -172,7 +177,7 @@ onUnmounted(() => {
                     <svg width="20" height="14" viewBox="0 0 20 14" fill="none" aria-hidden="true">
                         <path d="M0 1H20M0 7H20M0 13H14" stroke="currentColor" stroke-width="1.25" />
                     </svg>
-                    <span>Menu</span>
+                    <span class="mobile-menu-btn__label">Menu</span>
                 </button>
 
                 <Link href="/" class="site-brand" aria-label="SKARDU ORCHARDS — From the High Valleys of Baltistan">
@@ -227,9 +232,10 @@ onUnmounted(() => {
                             v-model="searchQuery"
                             type="search"
                             class="search-bar__input"
-                            placeholder="Search Halman apricots, mountain walnuts, mulberries, sour cherries, gift boxes..."
+                            placeholder="Search apricots, walnuts, mulberries, gifts..."
                             autocomplete="off"
                         />
+                        <button type="button" class="drawer__close" @click="searchOpen = false" aria-label="Close search">Close ✕</button>
                     </form>
                     <div class="search-bar__results">
                         <template v-if="searchResults.length">
@@ -279,6 +285,8 @@ onUnmounted(() => {
                                 id="newsletter-email"
                                 v-model="newsletterForm.email"
                                 type="email"
+                                inputmode="email"
+                                autocomplete="email"
                                 class="footer-newsletter__input"
                                 placeholder="Enter your email address"
                                 required
@@ -446,6 +454,7 @@ onUnmounted(() => {
             </div>
             <div class="drawer__body">
                 <nav aria-label="Mobile menu">
+                    <div class="mobile-nav-group-label">Harvest Shop</div>
                     <ul class="mobile-nav-list">
                         <li><Link href="/shop" class="mobile-nav-list__link" @click="closeDrawers"><span>Shop All Harvests</span><span>→</span></Link></li>
                         <li><Link href="/collections/dried-apricots" class="mobile-nav-list__link" @click="closeDrawers"><span>Dried Apricots</span><span>→</span></Link></li>
@@ -453,15 +462,27 @@ onUnmounted(() => {
                         <li><Link href="/collections/dried-mulberries" class="mobile-nav-list__link" @click="closeDrawers"><span>Dried Mulberries</span><span>→</span></Link></li>
                         <li><Link href="/collections/dried-cherries" class="mobile-nav-list__link" @click="closeDrawers"><span>Dried Cherries</span><span>→</span></Link></li>
                         <li><Link href="/gifts" class="mobile-nav-list__link" @click="closeDrawers"><span>Gift Collections</span><span>→</span></Link></li>
-                        <li><Link href="/our-origin" class="mobile-nav-list__link" @click="closeDrawers"><span>Our Origin</span><span>→</span></Link></li>
+                    </ul>
+
+                    <div class="mobile-nav-group-label" style="margin-top: 1.5rem;">The House &amp; Care</div>
+                    <ul class="mobile-nav-list">
+                        <li><Link href="/our-origin" class="mobile-nav-list__link" @click="closeDrawers"><span>Our Origin · Skardu</span><span>→</span></Link></li>
                         <li><Link href="/our-process" class="mobile-nav-list__link" @click="closeDrawers"><span>Our Process</span><span>→</span></Link></li>
                         <li><Link href="/our-story" class="mobile-nav-list__link" @click="closeDrawers"><span>Our Story</span><span>→</span></Link></li>
                         <li><Link href="/quality-sourcing" class="mobile-nav-list__link" @click="closeDrawers"><span>Quality &amp; Sourcing</span><span>→</span></Link></li>
                         <li><Link href="/wholesale" class="mobile-nav-list__link" @click="closeDrawers"><span>Wholesale &amp; Trade</span><span>→</span></Link></li>
-                        <li><Link href="/account" class="mobile-nav-list__link" @click="closeDrawers"><span>Customer Account</span><span>→</span></Link></li>
-                        <li><Link href="/contact" class="mobile-nav-list__link" @click="closeDrawers"><span>Contact &amp; FAQs</span><span>→</span></Link></li>
+                        <li><Link href="/faqs" class="mobile-nav-list__link" @click="closeDrawers"><span>FAQs &amp; Shipping</span><span>→</span></Link></li>
+                        <li><Link href="/contact" class="mobile-nav-list__link" @click="closeDrawers"><span>Contact Us</span><span>→</span></Link></li>
                     </ul>
                 </nav>
+            </div>
+            <div class="drawer__footer" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;">
+                <Link href="/account" class="btn btn--outline" style="width: 100%; padding-inline: 0.75rem;" @click="closeDrawers">
+                    {{ authUser ? 'My Account' : 'Sign In' }}
+                </Link>
+                <button type="button" class="btn btn--primary" style="width: 100%; padding-inline: 0.75rem;" @click="openDrawer('cart')">
+                    Bag ({{ cart.count }})
+                </button>
             </div>
         </aside>
 
@@ -477,7 +498,7 @@ onUnmounted(() => {
             <button
                 v-if="cart.count > 0 && toastMessage.toLowerCase().includes('bag')"
                 type="button"
-                style="color: var(--color-cream); border-bottom: 1px solid rgba(247,245,240,0.65); padding-bottom: 1px; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;"
+                style="color: var(--color-cream); border-bottom: 1px solid rgba(247,245,240,0.65); padding-bottom: 1px; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; flex-shrink: 0;"
                 @click="toastMessage = ''; openDrawer('cart')"
             >
                 View Bag ({{ cart.count }}) →

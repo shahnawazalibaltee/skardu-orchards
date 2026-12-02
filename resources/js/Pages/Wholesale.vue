@@ -92,7 +92,7 @@ function submitWholesale() {
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="ws-email">Business Email *</label>
-                            <input id="ws-email" v-model="form.email" class="form-input" type="email" required />
+                            <input id="ws-email" v-model="form.email" class="form-input" type="email" inputmode="email" autocomplete="email" required />
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="ws-type">Partnership Category *</label>

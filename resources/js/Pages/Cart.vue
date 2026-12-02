@@ -82,16 +82,15 @@ function saveGiftNote() {
                         <div
                             v-for="item in cart.items"
                             :key="item.variant_id"
-                            class="cart-item"
-                            style="grid-template-columns: 96px 1fr; padding-block: 1.45rem;"
+                            class="cart-item cart-page-item"
                         >
                             <Link :href="`/products/${item.slug}`">
-                                <img class="cart-item__img" style="width: 96px; height: 120px;" :src="item.image" :alt="item.name" />
+                                <img class="cart-item__img cart-page-item__img" :src="item.image" :alt="item.name" />
                             </Link>
                             <div>
                                 <div class="cart-item__top">
                                     <div>
-                                        <Link :href="`/products/${item.slug}`" class="cart-item__name" style="font-size: 1.35rem;">{{ item.name }}</Link>
+                                        <Link :href="`/products/${item.slug}`" class="cart-item__name cart-page-item__name">{{ item.name }}</Link>
                                         <div class="cart-item__variant">{{ item.weight }} · {{ item.origin }} · SKU {{ item.sku }}</div>
                                     </div>
                                     <button type="button" class="cart-item__remove" @click="removeItem(item.variant_id)">Remove</button>

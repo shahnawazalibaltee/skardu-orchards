@@ -12,7 +12,17 @@ const props = defineProps({
     relatedProducts: { type: Array, default: () => [] },
 });
 
-const activeImage = ref(props.product.image);
+const galleryImages = computed(() => {
+    if (props.product.gallery && props.product.gallery.length) {
+        return props.product.gallery;
+    }
+    return [props.product.image];
+});
+
+const activeIndex = ref(0);
+const activeImage = computed(() => galleryImages.value[activeIndex.value] || props.product.image);
+const swipeTrackRef = ref(null);
+const purchaseBoxRef = ref(null);
 const selectedIndex = ref(0);
 const qty = ref(1);
 const openAccordion = ref('ingredients');
@@ -21,10 +31,32 @@ const justAdded = ref(false);
 const showMobileSticky = ref(false);
 
 watch(() => props.product.id, () => {
-    activeImage.value = props.product.image;
+    activeIndex.value = 0;
     selectedIndex.value = 0;
     qty.value = 1;
+    if (swipeTrackRef.value) {
+        swipeTrackRef.value.scrollTo({ left: 0, behavior: 'auto' });
+    }
 });
+
+function selectGalleryImage(idx) {
+    activeIndex.value = idx;
+    if (swipeTrackRef.value && swipeTrackRef.value.clientWidth > 0) {
+        swipeTrackRef.value.scrollTo({
+            left: idx * swipeTrackRef.value.clientWidth,
+            behavior: 'smooth',
+        });
+    }
+}
+
+function onSwipeScroll() {
+    const el = swipeTrackRef.value;
+    if (!el || !el.clientWidth) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    if (idx >= 0 && idx < galleryImages.value.length && idx !== activeIndex.value) {
+        activeIndex.value = idx;
+    }
+}
 
 const activeVariant = computed(() => props.product.variants[selectedIndex.value] || props.product.variants[0]);
 const lineTotal = computed(() => (activeVariant.value?.price || 0) * qty.value);
@@ -96,12 +128,25 @@ function toggleAcc(key) {
     openAccordion.value = openAccordion.value === key ? null : key;
 }
 
-function onScroll() {
-    showMobileSticky.value = window.scrollY > 420;
-}
+let purchaseObserver = null;
 
-onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }));
-onUnmounted(() => window.removeEventListener('scroll', onScroll));
+onMounted(() => {
+    if (typeof IntersectionObserver !== 'undefined' && purchaseBoxRef.value) {
+        purchaseObserver = new IntersectionObserver(
+            ([entry]) => {
+                showMobileSticky.value = !entry.isIntersecting;
+            },
+            { threshold: 0.15 }
+        );
+        purchaseObserver.observe(purchaseBoxRef.value);
+    } else {
+        showMobileSticky.value = true;
+    }
+});
+
+onUnmounted(() => {
+    if (purchaseObserver) purchaseObserver.disconnect();
+});
 </script>
 
 <template>
@@ -122,18 +167,48 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
 
             <div class="pdp-grid">
                 <div>
+                    <!-- Desktop Static Museum Frame -->
                     <div class="pdp-gallery__main">
                         <img :src="activeImage" :alt="product.alt" />
                     </div>
-                    <div v-if="product.gallery && product.gallery.length > 1" class="pdp-gallery__thumbs">
+
+                    <!-- Mobile Native Touch-Swipe Carousel -->
+                    <div class="pdp-gallery__swipe-wrap">
+                        <div
+                            ref="swipeTrackRef"
+                            class="pdp-gallery__swipe"
+                            role="region"
+                            :aria-label="`${product.name} photo gallery`"
+                            @scroll.passive="onSwipeScroll"
+                        >
+                            <div v-for="(src, idx) in galleryImages" :key="idx" class="pdp-gallery__slide">
+                                <img :src="src" :alt="idx === 0 ? product.alt : `${product.name} view ${idx + 1}`" />
+                            </div>
+                        </div>
+
+                        <div v-if="galleryImages.length > 1" class="pdp-gallery__dots" aria-label="Gallery slide indicators">
+                            <button
+                                v-for="(_, idx) in galleryImages"
+                                :key="idx"
+                                type="button"
+                                class="pdp-gallery__dot"
+                                :class="{ 'is-active': idx === activeIndex }"
+                                :aria-label="`Show photograph ${idx + 1}`"
+                                :aria-current="idx === activeIndex ? 'true' : undefined"
+                                @click="selectGalleryImage(idx)"
+                            ></button>
+                        </div>
+                    </div>
+
+                    <div v-if="galleryImages.length > 1" class="pdp-gallery__thumbs">
                         <button
-                            v-for="(src, idx) in product.gallery"
+                            v-for="(src, idx) in galleryImages"
                             :key="idx"
                             type="button"
                             class="pdp-thumb"
-                            :class="{ 'is-active': activeImage === src }"
+                            :class="{ 'is-active': idx === activeIndex }"
                             :aria-label="`View product photograph ${idx + 1}`"
-                            @click="activeImage = src"
+                            @click="selectGalleryImage(idx)"
                         >
                             <img :src="src" :alt="`${product.name} view ${idx + 1}`" />
                         </button>
@@ -162,7 +237,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
                     <p class="pdp-desc">{{ product.short_description }}</p>
 
                     <!-- Above-the-Fold Pack Weight & Purchase Block -->
-                    <div class="pdp-purchase-box" style="margin-top: 1.5rem; padding-top: 1.25rem;">
+                    <div ref="purchaseBoxRef" class="pdp-purchase-box" style="margin-top: 1.5rem; padding-top: 1.25rem;">
                         <span class="pdp-purchase-label">Select Pack Weight</span>
                         <div class="variant-group">
                             <button
@@ -292,20 +367,20 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
         </div>
     </section>
 
-    <!-- Refined Sticky Mobile Purchase Bar -->
+    <!-- Refined Sticky Mobile Purchase Bar (IntersectionObserver-aware) -->
     <div class="pdp-mobile-sticky" :class="{ 'is-visible': showMobileSticky }">
-        <div>
-            <div style="font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.15; color: var(--color-charcoal);">{{ product.name }}</div>
-            <div style="font-size: 0.74rem; color: var(--color-walnut);">{{ activeVariant?.weight }} · {{ formatPKR(lineTotal) }}</div>
+        <div class="pdp-mobile-sticky__info">
+            <div class="pdp-mobile-sticky__title">{{ product.name }}</div>
+            <div class="pdp-mobile-sticky__meta tabular-nums">{{ activeVariant?.weight }} · {{ formatPKR(lineTotal) }}</div>
         </div>
         <button
             type="button"
             class="btn btn--primary"
-            style="min-height: 42px; padding: 0.6rem 1.2rem;"
+            style="min-height: 44px; padding: 0.65rem 1.2rem; flex-shrink: 0;"
             :disabled="!activeVariant?.in_stock || submitting"
             @click="addToBag(false)"
         >
-            {{ justAdded ? '✓ Added' : 'Add to Bag' }}
+            {{ !activeVariant?.in_stock ? 'Sold Out' : submitting ? 'Adding...' : justAdded ? '✓ Added' : 'Add to Bag' }}
         </button>
     </div>
 </template>

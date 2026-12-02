@@ -75,7 +75,7 @@ function deleteAddress(id) {
                     <span class="eyebrow">Member Ledger</span>
                     <h1 class="page-hero__title">Your <em>Account</em> &amp; Orders</h1>
                 </div>
-                <div v-if="user" style="display: flex; gap: 0.85rem;">
+                <div v-if="user" style="display: flex; flex-wrap: wrap; gap: 0.85rem;">
                     <a v-if="user.is_admin" href="/admin" class="btn btn--primary">Open Filament Admin</a>
                     <button type="button" class="btn btn--outline" @click="submitLogout">Sign Out</button>
                 </div>
@@ -97,12 +97,12 @@ function deleteAddress(id) {
                         <form v-if="authMode === 'login'" class="form-grid" @submit.prevent="submitLogin">
                             <div class="form-field form-field--full">
                                 <label class="form-label" for="login-email">Email Address *</label>
-                                <input id="login-email" v-model="loginForm.email" class="form-input" type="email" required />
+                                <input id="login-email" v-model="loginForm.email" class="form-input" type="email" inputmode="email" autocomplete="email" required />
                                 <span v-if="loginForm.errors.email" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ loginForm.errors.email }}</span>
                             </div>
                             <div class="form-field form-field--full">
                                 <label class="form-label" for="login-password">Password *</label>
-                                <input id="login-password" v-model="loginForm.password" class="form-input" type="password" required />
+                                <input id="login-password" v-model="loginForm.password" class="form-input" type="password" autocomplete="current-password" required />
                             </div>
                             <div class="form-field form-field--full">
                                 <button type="submit" class="btn btn--primary" style="width: 100%;" :disabled="loginForm.processing">Sign In</button>
@@ -112,16 +112,16 @@ function deleteAddress(id) {
                         <form v-else class="form-grid" @submit.prevent="submitRegister">
                             <div class="form-field form-field--full">
                                 <label class="form-label" for="reg-name">Full Name *</label>
-                                <input id="reg-name" v-model="registerForm.name" class="form-input" type="text" required />
+                                <input id="reg-name" v-model="registerForm.name" class="form-input" type="text" autocomplete="name" required />
                             </div>
                             <div class="form-field">
                                 <label class="form-label" for="reg-email">Email Address *</label>
-                                <input id="reg-email" v-model="registerForm.email" class="form-input" type="email" required />
+                                <input id="reg-email" v-model="registerForm.email" class="form-input" type="email" inputmode="email" autocomplete="email" required />
                                 <span v-if="registerForm.errors.email" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ registerForm.errors.email }}</span>
                             </div>
                             <div class="form-field">
                                 <label class="form-label" for="reg-phone">Mobile Number</label>
-                                <input id="reg-phone" v-model="registerForm.phone" class="form-input" type="tel" placeholder="+92 3XX XXXXXXX" />
+                                <input id="reg-phone" v-model="registerForm.phone" class="form-input" type="tel" inputmode="tel" autocomplete="tel" placeholder="+92 3XX XXXXXXX" />
                             </div>
                             <div class="form-field">
                                 <label class="form-label" for="reg-pass">Password (min 8) *</label>
@@ -204,7 +204,7 @@ function deleteAddress(id) {
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="prof-phone">Mobile / WhatsApp Number</label>
-                            <input id="prof-phone" v-model="profileForm.phone" class="form-input" type="tel" />
+                            <input id="prof-phone" v-model="profileForm.phone" class="form-input" type="tel" inputmode="tel" autocomplete="tel" />
                         </div>
                         <div class="form-field form-field--full">
                             <button type="submit" class="btn btn--primary" :disabled="profileForm.processing">Save Profile Details</button>
@@ -216,7 +216,7 @@ function deleteAddress(id) {
                     <div>
                         <h2 style="font-family: var(--font-serif); font-size: 1.65rem; margin-bottom: 1.25rem;">Saved Delivery Addresses</h2>
                         <p v-if="!addresses.length" style="color: var(--color-charcoal-secondary);">No saved addresses yet.</p>
-                        <div v-for="a in addresses" :key="a.id" class="order-card" style="display: flex; justify-content: space-between; gap: 1rem;">
+                        <div v-for="a in addresses" :key="a.id" class="order-card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem;">
                             <div>
                                 <strong style="font-family: var(--font-serif); font-size: 1.25rem;">{{ a.label }}</strong>
                                 <div style="font-size: 0.9rem; color: var(--color-charcoal-secondary); margin-top: 0.35rem; line-height: 1.55;">
@@ -254,7 +254,7 @@ function deleteAddress(id) {
                             </div>
                             <div class="form-field form-field--full">
                                 <label class="form-label" for="addr-phone">Mobile Number *</label>
-                                <input id="addr-phone" v-model="addressForm.phone" class="form-input" type="tel" required />
+                                <input id="addr-phone" v-model="addressForm.phone" class="form-input" type="tel" inputmode="tel" autocomplete="tel" required />
                             </div>
                             <div class="form-field form-field--full">
                                 <button type="submit" class="btn btn--primary" :disabled="addressForm.processing">Save Address</button>

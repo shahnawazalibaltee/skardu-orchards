@@ -198,11 +198,11 @@ function submitCorporate() {
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="cg-email">Work Email *</label>
-                            <input id="cg-email" v-model="form.email" class="form-input" type="email" required />
+                            <input id="cg-email" v-model="form.email" class="form-input" type="email" inputmode="email" autocomplete="email" required />
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="cg-boxes">Estimated Quantity *</label>
-                            <input id="cg-boxes" v-model.number="form.estimated_quantity" class="form-input" type="number" min="10" required />
+                            <input id="cg-boxes" v-model.number="form.estimated_quantity" class="form-input" type="number" inputmode="numeric" min="10" required />
                         </div>
                         <div class="form-field form-field--full">
                             <label class="form-label" for="cg-notes">Occasion, Delivery City &amp; Timeline *</label>

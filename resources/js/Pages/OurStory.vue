@@ -55,7 +55,7 @@ defineOptions({ layout: MainLayout });
             <span class="eyebrow">Our Guiding Principles</span>
             <h2 class="display-heading" style="margin-top: 0.75rem;">Four Commitments That Define Every Harvest</h2>
 
-            <div class="standards-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <div class="standards-grid standards-grid--two">
                 <div class="standard-block">
                     <h3 class="standard-block__title">01. Origin First, Always</h3>
                     <p class="standard-block__body">Every SKARDU ORCHARDS pouch names the Baltistan valley, altitude band, and seasonal window behind the fruit inside. Provenance is not decoration—it is accountability.</p>

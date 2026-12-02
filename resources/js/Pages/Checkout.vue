@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import { formatPKR } from '../composables/useCurrency';
@@ -14,8 +14,9 @@ const props = defineProps({
 });
 
 const page = usePage();
-const cart = computed(() => page.props.cart || { items: [], subtotal: 0, gift_note: '' });
+const cart = computed(() => page.props.cart || { items: [], count: 0, subtotal: 0, gift_note: '' });
 const user = computed(() => page.props.auth?.user || null);
+const mobileSummaryOpen = ref(false);
 
 const form = useForm({
     customer_name: props.savedAddress?.recipient_name || user.value?.name || '',
@@ -65,95 +66,135 @@ function submitOrder() {
             </div>
 
             <div v-else class="commerce-layout">
-                <form @submit.prevent="submitOrder">
-                    <div style="margin-bottom: 2.5rem;">
-                        <span class="eyebrow">01 / Recipient &amp; Contact</span>
-                        <h2 style="font-family: var(--font-serif); font-size: 1.75rem; margin: 0.55rem 0 1.35rem;">Contact Details</h2>
-                        <div class="form-grid">
-                            <div class="form-field form-field--full">
-                                <label class="form-label" for="co-name">Full Name *</label>
-                                <input id="co-name" v-model="form.customer_name" class="form-input" type="text" required autocomplete="name" />
-                                <span v-if="form.errors.customer_name" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ form.errors.customer_name }}</span>
-                            </div>
-                            <div class="form-field">
-                                <label class="form-label" for="co-email">Email Address *</label>
-                                <input id="co-email" v-model="form.customer_email" class="form-input" type="email" required autocomplete="email" />
-                                <span v-if="form.errors.customer_email" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ form.errors.customer_email }}</span>
-                            </div>
-                            <div class="form-field">
-                                <label class="form-label" for="co-phone">Mobile / WhatsApp Number *</label>
-                                <input id="co-phone" v-model="form.customer_phone" class="form-input" type="tel" required placeholder="+92 3XX XXXXXXX" />
-                                <span v-if="form.errors.customer_phone" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ form.errors.customer_phone }}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--border-hairline);">
-                        <span class="eyebrow">02 / Delivery Address (Pakistan)</span>
-                        <h2 style="font-family: var(--font-serif); font-size: 1.75rem; margin: 0.55rem 0 1.35rem;">Where Should We Dispatch?</h2>
-                        <div class="form-grid">
-                            <div class="form-field form-field--full">
-                                <label class="form-label" for="co-address">Street Address, House / Sector *</label>
-                                <input id="co-address" v-model="form.shipping_address" class="form-input" type="text" required />
-                            </div>
-                            <div class="form-field">
-                                <label class="form-label" for="co-city">City *</label>
-                                <input id="co-city" v-model="form.shipping_city" class="form-input" type="text" required placeholder="Islamabad, Lahore, Karachi, Skardu..." />
-                            </div>
-                            <div class="form-field">
-                                <label class="form-label" for="co-province">Province / Territory *</label>
-                                <select id="co-province" v-model="form.shipping_province" class="form-select" required>
-                                    <option v-for="p in provinces" :key="p" :value="p">{{ p }}</option>
-                                </select>
-                            </div>
-                            <div class="form-field">
-                                <label class="form-label" for="co-postal">Postal Code (Optional)</label>
-                                <input id="co-postal" v-model="form.shipping_postal_code" class="form-input" type="text" placeholder="e.g., 44000" />
-                            </div>
-                            <div class="form-field">
-                                <label class="form-label" for="co-zone">Shipping Region *</label>
-                                <select id="co-zone" v-model="form.shipping_zone_code" class="form-select" required>
-                                    <option v-for="z in shippingZones" :key="z.code" :value="z.code">{{ z.name }} — {{ z.estimated_days }}</option>
-                                </select>
-                            </div>
-                            <div class="form-field form-field--full">
-                                <label class="form-label" for="co-gift">Optional Gift Card Message</label>
-                                <textarea id="co-gift" v-model="form.gift_note" class="form-textarea" style="min-height: 84px;"></textarea>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 2rem; padding-top: 2rem; border-top: 1px solid var(--border-hairline);">
-                        <span class="eyebrow">03 / Payment Arrangement</span>
-                        <h2 style="font-family: var(--font-serif); font-size: 1.75rem; margin: 0.55rem 0 1.25rem;">Supported Pakistani Payment Methods</h2>
-
-                        <label
-                            v-for="pay in paymentMethods"
-                            :key="pay.id"
-                            class="payment-option"
-                            :class="{ 'is-selected': form.payment_method === pay.id }"
+                <div>
+                    <!-- Mobile-Only Collapsible Order Summary Banner -->
+                    <div class="checkout-mobile-summary">
+                        <button
+                            type="button"
+                            class="checkout-mobile-summary__toggle"
+                            :aria-expanded="mobileSummaryOpen"
+                            @click="mobileSummaryOpen = !mobileSummaryOpen"
                         >
-                            <input v-model="form.payment_method" type="radio" name="payment_method" :value="pay.id" />
-                            <div>
-                                <div class="payment-option__title">
-                                    {{ pay.name }}
-                                    <span style="font-family: var(--font-sans); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-orchard-green); margin-left: 0.5rem;">
-                                        {{ pay.badge }}
-                                    </span>
+                            <span>
+                                <strong style="color: var(--color-burgundy); font-weight: 500;">
+                                    {{ mobileSummaryOpen ? 'Hide' : 'Show' }} Order Summary
+                                </strong>
+                                <span style="color: var(--color-walnut); margin-left: 0.45rem;">({{ cart.count || cart.items.length }} {{ (cart.count || cart.items.length) === 1 ? 'item' : 'items' }})</span>
+                            </span>
+                            <strong class="tabular-nums" style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--color-charcoal);">
+                                {{ formatPKR(cart.subtotal + shippingPkr) }}
+                            </strong>
+                        </button>
+                        <div v-show="mobileSummaryOpen" class="checkout-mobile-summary__body">
+                            <div
+                                v-for="it in cart.items"
+                                :key="`mob-${it.variant_id}`"
+                                style="display: flex; justify-content: space-between; gap: 0.75rem; padding-block: 0.65rem; border-bottom: 1px solid var(--border-hairline); font-size: 0.85rem;"
+                            >
+                                <div>
+                                    <strong>{{ it.name }}</strong>
+                                    <div style="font-size: 0.75rem; color: var(--color-walnut);">{{ it.weight }} × {{ it.quantity }}</div>
                                 </div>
-                                <div class="payment-option__desc">{{ pay.summary }}</div>
+                                <span class="tabular-nums">{{ formatPKR(it.line_total) }}</span>
                             </div>
-                        </label>
+                            <div style="margin-top: 0.85rem;">
+                                <div class="summary-line"><span>Subtotal</span><span class="tabular-nums">{{ formatPKR(cart.subtotal) }}</span></div>
+                                <div class="summary-line"><span>Pakistan Delivery</span><span class="tabular-nums">{{ shippingPkr === 0 ? 'Complimentary' : formatPKR(shippingPkr) }}</span></div>
+                                <div class="summary-line summary-line--total"><span>Total</span><strong class="tabular-nums">{{ formatPKR(cart.subtotal + shippingPkr) }}</strong></div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div v-if="form.errors.cart" style="margin-bottom: 1.25rem; padding: 1rem; border: 1px solid var(--color-burgundy); background: var(--color-burgundy-tint); color: var(--color-burgundy-deep);">
-                        {{ form.errors.cart }}
-                    </div>
+                    <form @submit.prevent="submitOrder">
+                        <div style="margin-bottom: 2.5rem;">
+                            <span class="eyebrow">01 / Recipient &amp; Contact</span>
+                            <h2 style="font-family: var(--font-serif); font-size: 1.75rem; margin: 0.55rem 0 1.35rem;">Contact Details</h2>
+                            <div class="form-grid">
+                                <div class="form-field form-field--full">
+                                    <label class="form-label" for="co-name">Full Name *</label>
+                                    <input id="co-name" v-model="form.customer_name" class="form-input" type="text" required autocomplete="name" />
+                                    <span v-if="form.errors.customer_name" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ form.errors.customer_name }}</span>
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label" for="co-email">Email Address *</label>
+                                    <input id="co-email" v-model="form.customer_email" class="form-input" type="email" inputmode="email" required autocomplete="email" />
+                                    <span v-if="form.errors.customer_email" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ form.errors.customer_email }}</span>
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label" for="co-phone">Mobile / WhatsApp Number *</label>
+                                    <input id="co-phone" v-model="form.customer_phone" class="form-input" type="tel" inputmode="tel" required autocomplete="tel" placeholder="+92 3XX XXXXXXX" />
+                                    <span v-if="form.errors.customer_phone" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ form.errors.customer_phone }}</span>
+                                </div>
+                            </div>
+                        </div>
 
-                    <button type="submit" class="btn btn--primary" style="width: 100%; min-height: 54px;" :disabled="form.processing">
-                        {{ form.processing ? 'Confirming Order...' : 'Confirm Harvest Order' }}
-                    </button>
-                </form>
+                        <div style="margin-bottom: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--border-hairline);">
+                            <span class="eyebrow">02 / Delivery Address (Pakistan)</span>
+                            <h2 style="font-family: var(--font-serif); font-size: 1.75rem; margin: 0.55rem 0 1.35rem;">Where Should We Dispatch?</h2>
+                            <div class="form-grid">
+                                <div class="form-field form-field--full">
+                                    <label class="form-label" for="co-address">Street Address, House / Sector *</label>
+                                    <input id="co-address" v-model="form.shipping_address" class="form-input" type="text" required autocomplete="street-address" />
+                                    <span v-if="form.errors.shipping_address" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ form.errors.shipping_address }}</span>
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label" for="co-city">City *</label>
+                                    <input id="co-city" v-model="form.shipping_city" class="form-input" type="text" required autocomplete="address-level2" placeholder="Islamabad, Lahore, Karachi, Skardu..." />
+                                    <span v-if="form.errors.shipping_city" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ form.errors.shipping_city }}</span>
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label" for="co-province">Province / Territory *</label>
+                                    <select id="co-province" v-model="form.shipping_province" class="form-select" required>
+                                        <option v-for="p in provinces" :key="p" :value="p">{{ p }}</option>
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label" for="co-postal">Postal Code (Optional)</label>
+                                    <input id="co-postal" v-model="form.shipping_postal_code" class="form-input" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="e.g., 44000" />
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label" for="co-zone">Shipping Region *</label>
+                                    <select id="co-zone" v-model="form.shipping_zone_code" class="form-select" required>
+                                        <option v-for="z in shippingZones" :key="z.code" :value="z.code">{{ z.name }} — {{ z.estimated_days }}</option>
+                                    </select>
+                                </div>
+                                <div class="form-field form-field--full">
+                                    <label class="form-label" for="co-gift">Optional Gift Card Message</label>
+                                    <textarea id="co-gift" v-model="form.gift_note" class="form-textarea" style="min-height: 84px;"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 2rem; padding-top: 2rem; border-top: 1px solid var(--border-hairline);">
+                            <span class="eyebrow">03 / Payment Arrangement</span>
+                            <h2 style="font-family: var(--font-serif); font-size: 1.75rem; margin: 0.55rem 0 1.25rem;">Supported Pakistani Payment Methods</h2>
+
+                            <label
+                                v-for="pay in paymentMethods"
+                                :key="pay.id"
+                                class="payment-option"
+                                :class="{ 'is-selected': form.payment_method === pay.id }"
+                            >
+                                <input v-model="form.payment_method" type="radio" name="payment_method" :value="pay.id" />
+                                <div>
+                                    <div class="payment-option__title">
+                                        {{ pay.name }}
+                                        <span class="payment-option__badge">{{ pay.badge }}</span>
+                                    </div>
+                                    <div class="payment-option__desc">{{ pay.summary }}</div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div v-if="form.errors.cart" style="margin-bottom: 1.25rem; padding: 1rem; border: 1px solid var(--color-burgundy); background: var(--color-burgundy-tint); color: var(--color-burgundy-deep);">
+                            {{ form.errors.cart }}
+                        </div>
+
+                        <button type="submit" class="btn btn--primary" style="width: 100%; min-height: 54px;" :disabled="form.processing">
+                            {{ form.processing ? 'Confirming Order...' : `Confirm Harvest Order — ${formatPKR(cart.subtotal + shippingPkr)}` }}
+                        </button>
+                    </form>
+                </div>
 
                 <aside class="summary-panel">
                     <h2 class="summary-panel__title">Order Summary</h2>

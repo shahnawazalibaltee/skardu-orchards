@@ -65,7 +65,7 @@ function printReceipt() {
                 <div v-if="order.status_logs && order.status_logs.length" style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-hairline);">
                     <div class="category-spec__label" style="margin-bottom: 0.65rem;">Order Status Timeline</div>
                     <ul style="display: grid; gap: 0.45rem; font-size: 0.86rem; color: var(--color-charcoal-secondary);">
-                        <li v-for="(log, idx) in order.status_logs" :key="idx" style="display: flex; justify-content: space-between; gap: 1rem;">
+                        <li v-for="(log, idx) in order.status_logs" :key="idx" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem;">
                             <span>— {{ log.note }}</span>
                             <span style="color: var(--color-walnut); white-space: nowrap;">{{ log.at }}</span>
                         </li>

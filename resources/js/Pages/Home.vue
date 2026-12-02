@@ -59,12 +59,12 @@ function addGiftBox() {
     <section class="hero" id="top" aria-label="Introduction to Skardu Orchards">
         <div class="hero__grid">
             <div class="hero__content">
-                <div class="eyebrow">
-                    <span class="eyebrow__dot" aria-hidden="true"></span>
-                    <span>35°17′N 75°38′E · Skardu, Gilgit-Baltistan</span>
-                </div>
-
                 <div class="hero__body">
+                    <div class="eyebrow">
+                        <span class="eyebrow__dot" aria-hidden="true"></span>
+                        <span>35°17′N 75°38′E · Skardu, Gilgit-Baltistan</span>
+                    </div>
+
                     <h1 class="hero__title">Grown in Glacial Valleys. <em>Sun-Dried</em> at Altitude.</h1>
                     <p class="hero__intro">
                         Single-valley dried apricots, paper-shell mountain walnuts, white mulberries, and sour cherries harvested by hand from generational orchards in Skardu—cured solely by crisp Karakoram sun and air.

@@ -181,8 +181,8 @@ body::before {
 
 /* Hero Editorial Polish */
 .hero__title {
-  font-size: clamp(2.85rem, 4.9vw, 4.65rem);
-  line-height: 1.04;
+  font-size: clamp(2.65rem, 4.3vw, 4.35rem);
+  line-height: 1.05;
 }
 
 .hero__caption {
@@ -798,16 +798,16 @@ body::before {
   }
 
   .hero__content {
-    padding: 2rem var(--gutter) 2rem;
+    padding: 1.75rem var(--gutter) 2rem;
   }
 
   .hero__title {
     font-size: clamp(2.2rem, 8.6vw, 2.85rem);
-    margin-top: 0.9rem;
+    margin-top: 0.85rem;
   }
 
   .hero__body {
-    padding-block: 1rem 1.5rem;
+    padding-block: 0 1.45rem;
   }
 
   .hero__intro {

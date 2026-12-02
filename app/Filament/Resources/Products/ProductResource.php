@@ -13,15 +13,32 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class ProductResource extends Resource
 {
     protected static ?string $model = Product::class;
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     protected static string|UnitEnum|null $navigationGroup = 'Catalog & Inventory';
     protected static ?int $navigationSort = 1;
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cube';
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'local_name', 'origin', 'slug'];
+    }
+
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var Product $record */
+        return [
+            'Origin' => (string) $record->origin,
+            'Season' => (string) $record->harvest_season,
+        ];
+    }
 
     public static function getNavigationBadge(): ?string
     {

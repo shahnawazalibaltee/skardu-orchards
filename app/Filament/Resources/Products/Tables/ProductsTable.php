@@ -2,10 +2,13 @@
 
 namespace App\Filament\Resources\Products\Tables;
 
+use App\Models\Product;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -18,17 +21,27 @@ class ProductsTable
         return $table
             ->defaultSort('sort_order')
             ->columns([
-                TextColumn::make('name')->searchable()->sortable()->weight('medium'),
-                TextColumn::make('category.name')->label('Category')->sortable(),
-                TextColumn::make('origin')->limit(30)->toggleable(),
+                ImageColumn::make('thumb')
+                    ->label('')
+                    ->state(fn (Product $r) => url($r->primary_image_url))
+                    ->square()
+                    ->imageSize(48),
+                TextColumn::make('name')
+                    ->searchable(['name', 'local_name'])
+                    ->sortable()
+                    ->weight('medium')
+                    ->description(fn (Product $r) => $r->local_name ?: null),
+                TextColumn::make('category.name')->label('Category')->badge()->color('gray')->sortable(),
+                TextColumn::make('origin')->limit(32)->toggleable(),
                 TextColumn::make('variants_min_price_pkr')
                     ->min('variants', 'price_pkr')
-                    ->label('From (PKR)')
+                    ->label('From')
                     ->money('PKR', divideBy: 1)
-                    ->sortable(),
+                    ->sortable()
+                    ->weight('medium'),
                 TextColumn::make('variants_sum_stock_quantity')
                     ->sum('variants', 'stock_quantity')
-                    ->label('Total Stock')
+                    ->label('Stock')
                     ->badge()
                     ->color(fn ($state) => $state <= 10 ? 'danger' : 'success')
                     ->sortable(),
@@ -41,6 +54,12 @@ class ProductsTable
                 TernaryFilter::make('is_active')->label('Published'),
             ])
             ->recordActions([
+                Action::make('view_storefront')
+                    ->label('View')
+                    ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->color('gray')
+                    ->url(fn (Product $r) => url("/products/{$r->slug}"))
+                    ->openUrlInNewTab(),
                 EditAction::make(),
             ])
             ->toolbarActions([

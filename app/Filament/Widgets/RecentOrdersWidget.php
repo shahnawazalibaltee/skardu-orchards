@@ -10,18 +10,30 @@ use Filament\Widgets\TableWidget;
 
 class RecentOrdersWidget extends TableWidget
 {
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 4;
+
     protected int|string|array $columnSpan = 'full';
+
     protected static ?string $heading = 'Recent Harvest Orders';
 
     public function table(Table $table): Table
     {
         return $table
-            ->query(Order::query()->latest('placed_at')->limit(8))
+            ->query(Order::query()->withCount('items')->latest('placed_at')->limit(8))
             ->paginated(false)
             ->columns([
-                TextColumn::make('order_number')->label('Order #')->weight('bold'),
-                TextColumn::make('customer_name')->label('Customer'),
+                TextColumn::make('order_number')
+                    ->label('Order #')
+                    ->weight('bold')
+                    ->copyable()
+                    ->copyMessage('Order number copied'),
+                TextColumn::make('customer_name')
+                    ->label('Customer')
+                    ->description(fn (Order $r) => $r->customer_phone),
+                TextColumn::make('items_count')
+                    ->label('Lots')
+                    ->badge()
+                    ->color('gray'),
                 TextColumn::make('shipping_city')->label('City'),
                 TextColumn::make('payment_status')
                     ->label('Payment')
@@ -40,22 +52,32 @@ class RecentOrdersWidget extends TableWidget
                     ->color(fn (string $state): string => match ($state) {
                         Order::STATUS_DELIVERED => 'success',
                         Order::STATUS_DISPATCHED, Order::STATUS_CONFIRMED => 'info',
+                        Order::STATUS_PACKING => 'primary',
                         Order::STATUS_CANCELLED => 'danger',
                         default => 'warning',
                     }),
-                TextColumn::make('total_pkr')->label('Total')->money('PKR', divideBy: 1),
+                TextColumn::make('total_pkr')->label('Total')->money('PKR', divideBy: 1)->weight('medium'),
                 TextColumn::make('placed_at')->label('Placed')->since(),
             ])
             ->recordActions([
-                Action::make('manage')
-                    ->label('Manage')
-                    ->icon('heroicon-o-arrow-right')
-                    ->url(fn (Order $record) => "/admin/orders/{$record->id}/edit"),
+                Action::make('whatsapp')
+                    ->label('WhatsApp')
+                    ->icon('heroicon-o-chat-bubble-left-ellipsis')
+                    ->color('success')
+                    ->visible(fn (Order $r) => filled($r->whatsappUrl()))
+                    ->url(fn (Order $r) => $r->whatsappUrl())
+                    ->openUrlInNewTab(),
                 Action::make('invoice')
                     ->label('Invoice')
                     ->icon('heroicon-o-printer')
+                    ->color('gray')
                     ->url(fn (Order $record) => route('admin.orders.invoice', $record))
                     ->openUrlInNewTab(),
+                Action::make('manage')
+                    ->label('Manage')
+                    ->icon('heroicon-o-arrow-right')
+                    ->color('primary')
+                    ->url(fn (Order $record) => "/admin/orders/{$record->id}/edit"),
             ]);
     }
 }

@@ -6,6 +6,8 @@ use App\Models\Order;
 use App\Services\OrderService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -15,6 +17,8 @@ use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrdersTable
 {
@@ -22,9 +26,24 @@ class OrdersTable
     {
         return $table
             ->defaultSort('placed_at', 'desc')
+            ->modifyQueryUsing(fn ($query) => $query->withCount('items'))
             ->columns([
-                TextColumn::make('order_number')->label('Order #')->searchable()->sortable()->weight('bold'),
-                TextColumn::make('customer_name')->label('Customer')->searchable()->description(fn (Order $r) => $r->customer_phone),
+                TextColumn::make('order_number')
+                    ->label('Order #')
+                    ->searchable()
+                    ->sortable()
+                    ->weight('bold')
+                    ->copyable()
+                    ->copyMessage('Order # copied'),
+                TextColumn::make('customer_name')
+                    ->label('Customer')
+                    ->searchable(['customer_name', 'customer_phone', 'customer_email'])
+                    ->description(fn (Order $r) => $r->customer_phone),
+                TextColumn::make('items_count')
+                    ->label('Lots')
+                    ->badge()
+                    ->color('gray')
+                    ->sortable(),
                 TextColumn::make('shipping_city')->label('City')->searchable(),
                 TextColumn::make('payment_method')
                     ->label('Method')
@@ -55,8 +74,11 @@ class OrdersTable
                     }),
                 TextColumn::make('courier_name')
                     ->label('Courier / Tracking')
+                    ->searchable(['courier_name', 'tracking_number'])
                     ->placeholder('Unassigned')
                     ->description(fn (Order $r) => $r->tracking_number ?: null)
+                    ->copyable(fn (Order $r) => filled($r->tracking_number))
+                    ->copyableState(fn (Order $r) => $r->tracking_number)
                     ->toggleable(),
                 TextColumn::make('total_pkr')->label('Total')->money('PKR', divideBy: 1)->sortable()->weight('medium'),
                 TextColumn::make('placed_at')->label('Placed')->dateTime('d M Y, H:i')->sortable(),
@@ -70,6 +92,14 @@ class OrdersTable
                 ]),
             ])
             ->recordActions([
+                Action::make('quick_invoice')
+                    ->label('')
+                    ->tooltip('Print Invoice / Packing Slip')
+                    ->icon('heroicon-o-printer')
+                    ->color('gray')
+                    ->url(fn (Order $record) => route('admin.orders.invoice', $record))
+                    ->openUrlInNewTab(),
+
                 ActionGroup::make([
                     Action::make('mark_confirmed')
                         ->label('Confirm Order')
@@ -138,6 +168,14 @@ class OrdersTable
                             Notification::make()->title("Payment updated for {$record->order_number}")->success()->send();
                         }),
 
+                    Action::make('whatsapp_customer')
+                        ->label('Message on WhatsApp')
+                        ->icon('heroicon-o-chat-bubble-left-ellipsis')
+                        ->color('success')
+                        ->visible(fn (Order $r) => filled($r->whatsappUrl()))
+                        ->url(fn (Order $r) => $r->whatsappUrl())
+                        ->openUrlInNewTab(),
+
                     Action::make('invoice')
                         ->label('Print Invoice / Packing Slip')
                         ->icon('heroicon-o-printer')
@@ -162,8 +200,101 @@ class OrdersTable
                         }),
                 ])
                     ->label('Actions')
+                    ->color('primary')
                     ->button()
                     ->size('sm'),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('bulk_confirm')
+                        ->label('Confirm Selected Orders')
+                        ->icon('heroicon-o-check')
+                        ->color('info')
+                        ->action(function (Collection $records) {
+                            $service = app(OrderService::class);
+                            $count = 0;
+                            foreach ($records as $order) {
+                                if ($order->order_status === Order::STATUS_PENDING) {
+                                    $service->transitionStatus($order, Order::STATUS_CONFIRMED, auth()->user(), 'Bulk confirmed by admin');
+                                    $count++;
+                                }
+                            }
+                            Notification::make()->title("Confirmed {$count} pending order(s)")->success()->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('bulk_packing')
+                        ->label('Move Selected to Packing')
+                        ->icon('heroicon-o-cube')
+                        ->color('primary')
+                        ->action(function (Collection $records) {
+                            $service = app(OrderService::class);
+                            $count = 0;
+                            foreach ($records as $order) {
+                                if (in_array($order->order_status, [Order::STATUS_PENDING, Order::STATUS_CONFIRMED], true)) {
+                                    $service->transitionStatus($order, Order::STATUS_PACKING, auth()->user(), 'Moved to packing bench (bulk)');
+                                    $count++;
+                                }
+                            }
+                            Notification::make()->title("Moved {$count} order(s) to Packing")->success()->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('export_csv')
+                        ->label('Export Selected to Courier CSV')
+                        ->icon('heroicon-o-arrow-down-tray')
+                        ->color('gray')
+                        ->action(fn (Collection $records) => self::streamOrdersCsv($records->load('items'))),
+                ]),
             ]);
+    }
+
+    public static function streamOrdersCsv($orders): StreamedResponse
+    {
+        $filename = 'skardu-orchards-orders-' . now()->format('Y-m-d-His') . '.csv';
+
+        return response()->streamDownload(function () use ($orders) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'Order #', 'Placed At', 'Customer Name', 'Phone', 'Email',
+                'Address', 'City', 'Province', 'Items Summary',
+                'Payment Method', 'Payment Status', 'COD Amount (PKR)',
+                'Subtotal (PKR)', 'Shipping (PKR)', 'Total (PKR)',
+                'Fulfillment Status', 'Courier', 'Tracking #', 'Gift Note',
+            ]);
+
+            foreach ($orders as $order) {
+                $itemsSummary = $order->items
+                    ->map(fn ($i) => "{$i->quantity}x {$i->product_name} ({$i->weight_label})")
+                    ->implode(' | ');
+                $codCollect = ($order->payment_method === 'cod' && $order->payment_status !== Order::PAYMENT_PAID)
+                    ? $order->total_pkr
+                    : 0;
+
+                fputcsv($out, [
+                    $order->order_number,
+                    $order->placed_at?->format('Y-m-d H:i'),
+                    $order->customer_name,
+                    $order->customer_phone,
+                    $order->customer_email,
+                    $order->shipping_address,
+                    $order->shipping_city,
+                    $order->shipping_province,
+                    $itemsSummary,
+                    strtoupper((string) $order->payment_method),
+                    Order::paymentStatusLabels()[$order->payment_status] ?? $order->payment_status,
+                    $codCollect,
+                    $order->subtotal_pkr,
+                    $order->shipping_pkr,
+                    $order->total_pkr,
+                    Order::orderStatusLabels()[$order->order_status] ?? $order->order_status,
+                    $order->courier_name ?? '',
+                    $order->tracking_number ?? '',
+                    $order->gift_note ?? '',
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

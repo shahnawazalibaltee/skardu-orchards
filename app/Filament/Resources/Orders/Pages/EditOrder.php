@@ -111,6 +111,14 @@ class EditOrder extends EditRecord
                     Notification::make()->title('Order marked as Delivered')->success()->send();
                 }),
 
+            Action::make('whatsapp_customer')
+                ->label('WhatsApp')
+                ->icon('heroicon-o-chat-bubble-left-ellipsis')
+                ->color('success')
+                ->visible(fn () => filled($this->record->whatsappUrl()))
+                ->url(fn () => $this->record->whatsappUrl())
+                ->openUrlInNewTab(),
+
             Action::make('print_invoice')
                 ->label('Print Invoice')
                 ->icon('heroicon-o-printer')

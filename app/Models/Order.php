@@ -115,4 +115,26 @@ class Order extends Model
             'DHL International' => 'DHL International',
         ];
     }
+
+    public function whatsappUrl(?string $customMessage = null): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $this->customer_phone);
+        if (!$digits) {
+            return null;
+        }
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        } elseif (str_starts_with($digits, '0')) {
+            $digits = '92' . substr($digits, 1);
+        }
+
+        $statusLabel = self::orderStatusLabels()[$this->order_status] ?? $this->order_status;
+        $trackingLine = ($this->courier_name && $this->tracking_number)
+            ? " Courier: {$this->courier_name} (Tracking #: {$this->tracking_number})."
+            : '';
+
+        $message = $customMessage ?? "Assalam-o-Alaikum {$this->customer_name}, greetings from SKARDU ORCHARDS. Update on your harvest order {$this->order_number} (PKR " . number_format($this->total_pkr) . ") — status: {$statusLabel}.{$trackingLine}";
+
+        return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
+    }
 }

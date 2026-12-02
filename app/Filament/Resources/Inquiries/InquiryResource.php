@@ -12,15 +12,32 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class InquiryResource extends Resource
 {
     protected static ?string $model = Inquiry::class;
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     protected static string|UnitEnum|null $navigationGroup = 'Customers & Communications';
     protected static ?int $navigationSort = 2;
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-envelope';
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'email', 'organization', 'topic'];
+    }
+
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var Inquiry $record */
+        return [
+            'Type' => ucwords(str_replace('_', ' ', (string) $record->type)),
+            'Email' => (string) $record->email,
+        ];
+    }
 
     public static function getNavigationBadge(): ?string
     {

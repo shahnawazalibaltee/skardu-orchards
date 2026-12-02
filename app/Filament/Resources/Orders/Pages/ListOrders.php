@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Orders\Pages;
 
 use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Resources\Orders\Tables\OrdersTable;
 use App\Models\Order;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,7 +16,15 @@ class ListOrders extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [];
+        return [
+            Action::make('export_all_csv')
+                ->label('Export Courier CSV')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('primary')
+                ->action(fn () => OrdersTable::streamOrdersCsv(
+                    Order::with('items')->latest('placed_at')->get()
+                )),
+        ];
     }
 
     public function getTabs(): array

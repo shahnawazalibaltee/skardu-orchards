@@ -27,20 +27,35 @@ class CheckoutController extends Controller
         ]);
 
         $user = $request->user();
-        $defaultAddress = $user?->addresses()->first();
+        $addresses = $user ? $user->addresses()->get() : collect();
+        $defaultAddress = $addresses->first();
 
         return Inertia::render('Checkout', [
             'shippingZones' => $this->catalog->getShippingZones(),
             'provinces' => config('skardu.shipping.provinces'),
             'paymentMethods' => array_values(config('skardu.payments')),
             'savedAddress' => $defaultAddress ? [
+                'id' => $defaultAddress->id,
+                'label' => $defaultAddress->label,
                 'recipient_name' => $defaultAddress->recipient_name,
                 'phone' => $defaultAddress->phone,
                 'address_line' => $defaultAddress->address_line,
                 'city' => $defaultAddress->city,
                 'province' => $defaultAddress->province,
                 'postal_code' => $defaultAddress->postal_code,
+                'is_default' => (bool) $defaultAddress->is_default,
             ] : null,
+            'savedAddresses' => $addresses->map(fn ($a) => [
+                'id' => $a->id,
+                'label' => $a->label,
+                'recipient_name' => $a->recipient_name,
+                'phone' => $a->phone,
+                'address_line' => $a->address_line,
+                'city' => $a->city,
+                'province' => $a->province,
+                'postal_code' => $a->postal_code,
+                'is_default' => (bool) $a->is_default,
+            ])->values()->all(),
         ]);
     }
 

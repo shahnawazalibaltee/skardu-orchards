@@ -11,12 +11,14 @@ const props = defineProps({
     provinces: { type: Array, default: () => [] },
     paymentMethods: { type: Array, default: () => [] },
     savedAddress: { type: Object, default: null },
+    savedAddresses: { type: Array, default: () => [] },
 });
 
 const page = usePage();
 const cart = computed(() => page.props.cart || { items: [], count: 0, subtotal: 0, gift_note: '' });
 const user = computed(() => page.props.auth?.user || null);
 const mobileSummaryOpen = ref(false);
+const selectedAddressId = ref(props.savedAddress?.id ?? (props.savedAddresses[0]?.id || 'new'));
 
 const form = useForm({
     customer_name: props.savedAddress?.recipient_name || user.value?.name || '',
@@ -38,6 +40,23 @@ const shippingPkr = computed(() => {
     if (cart.value.subtotal >= activeZone.value.free_shipping_threshold_pkr) return 0;
     return activeZone.value.rate_pkr;
 });
+
+function selectSavedAddress(addr) {
+    selectedAddressId.value = addr.id;
+    form.customer_name = addr.recipient_name || form.customer_name;
+    form.customer_phone = addr.phone || form.customer_phone;
+    form.shipping_address = addr.address_line || '';
+    form.shipping_city = addr.city || '';
+    form.shipping_province = addr.province || props.provinces[0] || 'Islamabad Capital Territory';
+    form.shipping_postal_code = addr.postal_code || '';
+}
+
+function selectNewAddress() {
+    selectedAddressId.value = 'new';
+    form.shipping_address = '';
+    form.shipping_city = '';
+    form.shipping_postal_code = '';
+}
 
 function submitOrder() {
     form.post('/checkout');
@@ -131,6 +150,46 @@ function submitOrder() {
                         <div style="margin-bottom: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--border-hairline);">
                             <span class="eyebrow">02 / Delivery Address (Pakistan)</span>
                             <h2 style="font-family: var(--font-serif); font-size: 1.75rem; margin: 0.55rem 0 1.35rem;">Where Should We Dispatch?</h2>
+
+                            <!-- 1-Tap Saved Address Picker (for Logged-In Members) -->
+                            <div v-if="savedAddresses.length" style="margin-bottom: 1.5rem;">
+                                <div class="form-label" style="margin-bottom: 0.65rem;">Choose a Saved Address or Enter a New One</div>
+                                <div class="saved-address-grid" role="radiogroup" aria-label="Saved delivery addresses">
+                                    <button
+                                        v-for="addr in savedAddresses"
+                                        :key="addr.id"
+                                        type="button"
+                                        class="saved-address-card"
+                                        :class="{ 'is-selected': selectedAddressId === addr.id }"
+                                        :aria-pressed="selectedAddressId === addr.id"
+                                        @click="selectSavedAddress(addr)"
+                                    >
+                                        <div class="saved-address-card__head">
+                                            <strong class="saved-address-card__label">{{ addr.label }}</strong>
+                                            <span v-if="addr.is_default" class="member-status-pill is-delivered" style="padding: 0.15rem 0.5rem; font-size: 0.58rem;">Default</span>
+                                        </div>
+                                        <div class="saved-address-card__body">
+                                            {{ addr.recipient_name }}<br />
+                                            {{ addr.address_line }}, {{ addr.city }}<br />
+                                            <span>{{ addr.phone }}</span>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="saved-address-card saved-address-card--new"
+                                        :class="{ 'is-selected': selectedAddressId === 'new' }"
+                                        :aria-pressed="selectedAddressId === 'new'"
+                                        @click="selectNewAddress"
+                                    >
+                                        <strong class="saved-address-card__label">+ Deliver to a New Address</strong>
+                                        <div class="saved-address-card__body">
+                                            Enter a different address or ship a gift directly to family &amp; friends.
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+
                             <div class="form-grid">
                                 <div class="form-field form-field--full">
                                     <label class="form-label" for="co-address">Street Address, House / Sector *</label>

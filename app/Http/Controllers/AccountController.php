@@ -114,15 +114,38 @@ class AccountController extends Controller
             'postal_code' => ['nullable', 'string', 'max:24'],
         ]);
 
-        $user->addresses()->create($data);
+        $user->addresses()->create([
+            ...$data,
+            'is_default' => $user->addresses()->count() === 0,
+        ]);
 
         return back()->with('success', 'Delivery address saved.');
     }
 
+    public function setDefaultAddress(Request $request, CustomerAddress $address): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user && $address->user_id === $user->id, 403);
+
+        $user->addresses()->update(['is_default' => false]);
+        $address->update(['is_default' => true]);
+
+        return back()->with('success', "{$address->label} set as your default delivery address.");
+    }
+
     public function destroyAddress(Request $request, CustomerAddress $address): RedirectResponse
     {
-        abort_unless($request->user() && $address->user_id === $request->user()->id, 403);
+        $user = $request->user();
+        abort_unless($user && $address->user_id === $user->id, 403);
+        $wasDefault = (bool) $address->is_default;
         $address->delete();
+
+        if ($wasDefault) {
+            $next = $user->addresses()->first();
+            if ($next) {
+                $next->update(['is_default' => true]);
+            }
+        }
 
         return back()->with('success', 'Address removed.');
     }

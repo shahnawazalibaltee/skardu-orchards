@@ -96,6 +96,9 @@ function submitAddress() {
         onSuccess: () => addressForm.reset('address_line', 'city', 'postal_code'),
     });
 }
+function setDefaultAddress(id) {
+    router.patch(`/account/addresses/${id}/default`, {}, { preserveScroll: true });
+}
 function deleteAddress(id) {
     router.delete(`/account/addresses/${id}`, { preserveScroll: true });
 }
@@ -406,7 +409,18 @@ function deleteAddress(id) {
                                             {{ a.phone }}
                                         </div>
                                     </div>
-                                    <button type="button" class="cart-item__remove" @click="deleteAddress(a.id)">Remove</button>
+                                    <div style="display: flex; align-items: center; gap: 0.9rem;">
+                                        <button
+                                            v-if="!a.is_default"
+                                            type="button"
+                                            class="cart-item__remove"
+                                            style="color: var(--color-burgundy);"
+                                            @click="setDefaultAddress(a.id)"
+                                        >
+                                            Set as Default
+                                        </button>
+                                        <button type="button" class="cart-item__remove" @click="deleteAddress(a.id)">Remove</button>
+                                    </div>
                                 </div>
                             </div>
 

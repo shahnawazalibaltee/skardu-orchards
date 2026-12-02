@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
+use App\Mail\OrderReceivedMail;
 use App\Models\CustomerAddress;
 use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Models\ShippingZone;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -31,7 +34,7 @@ class OrderService
             ->where('is_active', true)
             ->firstOrFail();
 
-        return DB::transaction(function () use ($validated, $cart, $zone, $user) {
+        $order = DB::transaction(function () use ($validated, $cart, $zone, $user) {
             $subtotal = 0;
             $lineSnapshots = [];
 
@@ -72,10 +75,11 @@ class OrderService
             $shippingPkr = $zone->calculateRate($subtotal);
             $paymentMethod = $validated['payment_method'];
             $isBank = $paymentMethod === 'bank_transfer';
+            $resolvedUserId = $user?->id ?? User::where('email', $validated['customer_email'])->value('id');
 
             $order = Order::create([
                 'order_number' => $this->generateUniqueOrderNumber(),
-                'user_id' => $user?->id,
+                'user_id' => $resolvedUserId,
                 'customer_name' => $validated['customer_name'],
                 'customer_email' => $validated['customer_email'],
                 'customer_phone' => $validated['customer_phone'],
@@ -87,7 +91,7 @@ class OrderService
                 'shipping_zone_label' => $zone->name,
                 'payment_method' => $paymentMethod,
                 'payment_status' => $isBank ? Order::PAYMENT_AWAITING_VERIFICATION : Order::PAYMENT_PENDING,
-                'order_status' => $isBank ? Order::STATUS_PENDING : Order::STATUS_CONFIRMED,
+                'order_status' => Order::STATUS_PENDING,
                 'gift_note' => $validated['gift_note'] ?? $cart['gift_note'] ?: null,
                 'currency_code' => config('skardu.currency.code', 'PKR'),
                 'subtotal_pkr' => $subtotal,
@@ -99,11 +103,11 @@ class OrderService
             $order->items()->createMany($lineSnapshots);
 
             $order->statusLogs()->create([
-                'user_id' => $user?->id,
+                'user_id' => $resolvedUserId,
                 'event_type' => 'order_placed',
                 'from_status' => null,
                 'to_status' => $order->order_status,
-                'note' => 'Order placed via ' . ($isBank ? 'Direct Bank Transfer / IBFT / Raast' : 'Cash on Delivery (COD)'),
+                'note' => 'Order placed via ' . ($isBank ? 'Direct Bank Transfer / IBFT / Raast' : 'Cash on Delivery (COD)') . ' — awaiting customer confirmation before packing',
             ]);
 
             if ($user) {
@@ -131,6 +135,29 @@ class OrderService
 
             return $order->load(['items', 'statusLogs']);
         });
+
+        // Send branded confirmation email with 1-click verification link (never blocks checkout if SMTP is unconfigured)
+        try {
+            Mail::to($order->customer_email)->send(new OrderReceivedMail($order));
+        } catch (\Throwable $e) {
+            Log::warning("Order confirmation email could not be sent for {$order->order_number}: {$e->getMessage()}");
+        }
+
+        return $order;
+    }
+
+    public function customerConfirm(Order $order): Order
+    {
+        if ($order->order_status !== Order::STATUS_PENDING) {
+            return $order->fresh(['items', 'statusLogs']);
+        }
+
+        return $this->transitionStatus(
+            $order,
+            Order::STATUS_CONFIRMED,
+            $order->user,
+            'Customer confirmed order via 1-click verification link — approved for packing'
+        );
     }
 
     public function transitionStatus(Order $order, string $newStatus, ?User $actor = null, ?string $note = null): Order

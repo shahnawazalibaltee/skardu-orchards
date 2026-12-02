@@ -90,6 +90,16 @@ class StorefrontCommerceTest extends TestCase
         // Guest who placed the order can view their confirmation receipt
         $this->get(route('orders.confirmation', ['orderNumber' => $order->order_number]))
             ->assertStatus(200);
+
+        // New COD order starts as pending verification before packing
+        $this->assertEquals(Order::STATUS_PENDING, $order->order_status);
+        $this->assertStringContainsString($order->order_number, (string) $order->whatsappConfirmationUrl());
+
+        // Customer opens 1-click signed verification link and confirms order for packing
+        $this->get($order->verificationUrl())->assertStatus(200);
+        $confirmUrl = \Illuminate\Support\Facades\URL::signedRoute('orders.verify.confirm', ['orderNumber' => $order->order_number]);
+        $this->post($confirmUrl)->assertRedirect();
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->fresh()->order_status);
     }
 
     public function test_inquiries_and_newsletter_persist_to_database(): void
@@ -150,6 +160,7 @@ class StorefrontCommerceTest extends TestCase
             '/admin/shipping-zones',
             '/admin/inquiries',
             '/admin/users',
+            "/admin/users/{$admin->id}/edit",
             '/admin/newsletter-subscribers',
         ];
 

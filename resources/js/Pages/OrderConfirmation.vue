@@ -50,6 +50,17 @@ function printReceipt() {
                     </div>
                 </div>
 
+                <div
+                    v-if="order.is_pending && order.verify_url"
+                    style="margin-top: 1.5rem; padding: 1.25rem 1.4rem; background: var(--color-cream-soft); border: 1px solid var(--border-medium); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;"
+                >
+                    <div style="font-size: 0.9rem; line-height: 1.6; color: var(--color-charcoal-secondary); max-width: 48ch;">
+                        <strong style="color: var(--color-burgundy); display: block; margin-bottom: 0.2rem;">Awaiting Confirmation Before Packing</strong>
+                        We have sent a confirmation link to your email (and may verify via WhatsApp/phone). Want priority packing right away?
+                    </div>
+                    <a :href="order.verify_url" class="btn btn--primary">Confirm Order Now →</a>
+                </div>
+
                 <div v-if="order.courier_name || order.tracking_number" style="margin-top: 1.25rem; padding: 1.1rem 1.35rem; background: var(--color-orchard-green-tint); border-left: 2px solid var(--color-orchard-green); font-size: 0.9rem;">
                     <strong style="color: var(--color-orchard-green); display: block; margin-bottom: 0.2rem;">Courier Tracking Assigned</strong>
                     Courier: <strong>{{ order.courier_name }}</strong>

@@ -39,6 +39,9 @@ Route::patch('/cart/gift-note', [CartController::class, 'updateGiftNote'])->name
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 Route::get('/orders/{orderNumber}/confirmation', [CheckoutController::class, 'confirmation'])->name('orders.confirmation');
+Route::get('/orders/{orderNumber}/verify', [CheckoutController::class, 'verifyShow'])->middleware('signed')->name('orders.verify.show');
+Route::post('/orders/{orderNumber}/verify/confirm', [CheckoutController::class, 'verifyConfirm'])->middleware('signed')->name('orders.verify.confirm');
+Route::post('/orders/{orderNumber}/verify/cancel', [CheckoutController::class, 'verifyCancel'])->middleware('signed')->name('orders.verify.cancel');
 
 // Customer Account & Authentication
 Route::get('/account', [AccountController::class, 'index'])->name('account.index');

@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\URL;
 
 class Order extends Model
 {
@@ -114,6 +116,56 @@ class Order extends Model
             'Skardu Local Dispatch' => 'Skardu Local Rider / Direct',
             'DHL International' => 'DHL International',
         ];
+    }
+
+    public function verificationUrl(): string
+    {
+        return URL::signedRoute('orders.verify.show', ['orderNumber' => $this->order_number]);
+    }
+
+    public function whatsappConfirmationUrl(): ?string
+    {
+        $this->loadMissing('items');
+
+        $itemsSummary = $this->items
+            ->map(fn ($i) => "• {$i->quantity}× {$i->product_name} ({$i->weight_label})")
+            ->implode("\n");
+
+        $method = $this->payment_method === 'bank_transfer' ? 'Bank Transfer / IBFT' : 'Cash on Delivery (COD)';
+        $total = 'PKR ' . number_format((int) $this->total_pkr);
+
+        $message = "Assalam-o-Alaikum {$this->customer_name},\n"
+            . "Thank you for ordering from *SKARDU ORCHARDS*.\n\n"
+            . "*Order #:* {$this->order_number}\n"
+            . ($itemsSummary ? "*Items:*\n{$itemsSummary}\n" : '')
+            . "*Delivery:* {$this->shipping_address}, {$this->shipping_city}\n"
+            . "*Total:* {$total} ({$method})\n\n"
+            . "Before we hand-grade and pack your harvest, please confirm your order with one tap:\n"
+            . $this->verificationUrl() . "\n\n"
+            . "Or simply reply *YES* to confirm.";
+
+        return $this->whatsappUrl($message);
+    }
+
+    public function scopeForCustomer(Builder $query, ?int $userId = null, ?string $email = null, ?string $phone = null): Builder
+    {
+        $normalizedPhone = preg_replace('/\D+/', '', (string) $phone);
+        $phoneTail = strlen($normalizedPhone) >= 10 ? substr($normalizedPhone, -10) : $normalizedPhone;
+
+        return $query->where(function (Builder $q) use ($userId, $email, $phone, $phoneTail) {
+            if ($userId) {
+                $q->orWhere('user_id', $userId);
+            }
+            if (filled($email)) {
+                $q->orWhere('customer_email', $email);
+            }
+            if (filled($phone)) {
+                $q->orWhere('customer_phone', $phone);
+                if (strlen($phoneTail) >= 9) {
+                    $q->orWhere('customer_phone', 'like', '%' . $phoneTail);
+                }
+            }
+        });
     }
 
     public function whatsappUrl(?string $customMessage = null): ?string

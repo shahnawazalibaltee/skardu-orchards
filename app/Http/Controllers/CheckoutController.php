@@ -7,6 +7,7 @@ use App\Services\CatalogService;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -94,6 +95,8 @@ class CheckoutController extends Controller
                 'order_number' => $order->order_number,
                 'placed_at' => $order->placed_at?->format('j F Y, g:i A'),
                 'order_status' => Order::orderStatusLabels()[$order->order_status] ?? $order->order_status,
+                'is_pending' => $order->order_status === Order::STATUS_PENDING,
+                'verify_url' => $order->verificationUrl(),
                 'payment_status' => Order::paymentStatusLabels()[$order->payment_status] ?? $order->payment_status,
                 'payment_method_name' => $paymentConfig['name'],
                 'payment_instructions' => $paymentConfig['instructions'],
@@ -129,5 +132,73 @@ class CheckoutController extends Controller
                 ])->all(),
             ],
         ]);
+    }
+
+    public function verifyShow(string $orderNumber): Response
+    {
+        $order = Order::query()
+            ->with(['items', 'statusLogs'])
+            ->where('order_number', $orderNumber)
+            ->firstOrFail();
+
+        $paymentConfig = config("skardu.payments.{$order->payment_method}", config('skardu.payments.cod'));
+
+        \App\Services\SeoService::share([
+            'title' => "Confirm Order {$order->order_number} | SKARDU ORCHARDS",
+            'robots' => 'noindex, nofollow',
+        ]);
+
+        return Inertia::render('OrderVerify', [
+            'order' => [
+                'order_number' => $order->order_number,
+                'placed_at' => $order->placed_at?->format('j F Y, g:i A'),
+                'order_status' => $order->order_status,
+                'order_status_label' => Order::orderStatusLabels()[$order->order_status] ?? $order->order_status,
+                'is_pending' => $order->order_status === Order::STATUS_PENDING,
+                'is_cancelled' => $order->order_status === Order::STATUS_CANCELLED,
+                'payment_method_name' => $paymentConfig['name'],
+                'payment_status_label' => Order::paymentStatusLabels()[$order->payment_status] ?? $order->payment_status,
+                'customer_name' => $order->customer_name,
+                'customer_phone' => $order->customer_phone,
+                'shipping_address' => $order->shipping_address,
+                'shipping_city' => $order->shipping_city,
+                'shipping_province' => $order->shipping_province,
+                'courier_name' => $order->courier_name,
+                'tracking_number' => $order->tracking_number,
+                'subtotal_pkr' => $order->subtotal_pkr,
+                'shipping_pkr' => $order->shipping_pkr,
+                'total_pkr' => $order->total_pkr,
+                'items' => $order->items->map(fn ($i) => [
+                    'product_name' => $i->product_name,
+                    'sku' => $i->sku,
+                    'weight_label' => $i->weight_label,
+                    'quantity' => $i->quantity,
+                    'line_total_pkr' => $i->line_total_pkr,
+                ])->all(),
+            ],
+            'confirmUrl' => URL::signedRoute('orders.verify.confirm', ['orderNumber' => $order->order_number]),
+            'cancelUrl' => URL::signedRoute('orders.verify.cancel', ['orderNumber' => $order->order_number]),
+        ]);
+    }
+
+    public function verifyConfirm(string $orderNumber): RedirectResponse
+    {
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        $this->orderService->customerConfirm($order);
+
+        return redirect($order->verificationUrl())
+            ->with('success', "Thank you! Order {$order->order_number} is confirmed and queued for packing.");
+    }
+
+    public function verifyCancel(Request $request, string $orderNumber): RedirectResponse
+    {
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        if ($order->order_status === Order::STATUS_PENDING) {
+            $reason = trim((string) $request->input('reason', '')) ?: 'Cancelled by customer via verification link';
+            $this->orderService->cancelAndRestock($order, null, $reason, true);
+        }
+
+        return redirect($order->verificationUrl())
+            ->with('success', "Order {$order->order_number} has been cancelled.");
     }
 }

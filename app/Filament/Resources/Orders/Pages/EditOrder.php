@@ -20,6 +20,24 @@ class EditOrder extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('whatsapp_confirm')
+                ->label('Send Confirmation (WhatsApp)')
+                ->icon('heroicon-o-chat-bubble-left-right')
+                ->color('warning')
+                ->visible(fn () => $this->record->order_status === Order::STATUS_PENDING && filled($this->record->whatsappConfirmationUrl()))
+                ->url(fn () => $this->record->whatsappConfirmationUrl())
+                ->openUrlInNewTab(),
+
+            Action::make('customer_history')
+                ->label('Customer History')
+                ->icon('heroicon-o-user-circle')
+                ->color('gray')
+                ->modalHeading(fn () => "Customer Order History — {$this->record->customer_name}")
+                ->modalWidth('4xl')
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel('Close')
+                ->modalContent(fn () => view('filament.orders.customer-history-modal', ['order' => $this->record])),
+
             Action::make('record_payment')
                 ->label('Record / Verify Payment')
                 ->icon('heroicon-o-banknotes')

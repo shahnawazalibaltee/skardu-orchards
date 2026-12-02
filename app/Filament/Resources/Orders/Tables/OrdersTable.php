@@ -100,13 +100,21 @@ class OrdersTable
                     ->openUrlInNewTab(),
 
                 ActionGroup::make([
+                    Action::make('whatsapp_confirm')
+                        ->label('Send WhatsApp Confirmation')
+                        ->icon('heroicon-o-chat-bubble-left-right')
+                        ->color('warning')
+                        ->visible(fn (Order $r) => $r->order_status === Order::STATUS_PENDING && filled($r->whatsappConfirmationUrl()))
+                        ->url(fn (Order $r) => $r->whatsappConfirmationUrl())
+                        ->openUrlInNewTab(),
+
                     Action::make('mark_confirmed')
                         ->label('Confirm Order')
                         ->icon('heroicon-o-check')
                         ->color('info')
                         ->visible(fn (Order $r) => $r->order_status === Order::STATUS_PENDING)
                         ->action(function (Order $record) {
-                            app(OrderService::class)->transitionStatus($record, Order::STATUS_CONFIRMED, auth()->user());
+                            app(OrderService::class)->transitionStatus($record, Order::STATUS_CONFIRMED, auth()->user(), 'Verified & confirmed by admin before packing');
                             Notification::make()->title("Order {$record->order_number} confirmed")->success()->send();
                         }),
 
@@ -166,6 +174,16 @@ class OrdersTable
                             app(OrderService::class)->recordPayment($record, $data['payment_status'], auth()->user(), $data['payment_reference'] ?? null, $data['note'] ?? null, (bool) ($data['auto_confirm'] ?? true));
                             Notification::make()->title("Payment updated for {$record->order_number}")->success()->send();
                         }),
+
+                    Action::make('customer_history')
+                        ->label('Customer History')
+                        ->icon('heroicon-o-user-circle')
+                        ->color('primary')
+                        ->modalHeading(fn (Order $r) => "Customer Order History — {$r->customer_name}")
+                        ->modalWidth('4xl')
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('Close')
+                        ->modalContent(fn (Order $record) => view('filament.orders.customer-history-modal', ['order' => $record])),
 
                     Action::make('whatsapp_customer')
                         ->label('Message on WhatsApp')

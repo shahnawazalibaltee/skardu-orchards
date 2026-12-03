@@ -85,7 +85,7 @@ class CartService
                 'count' => 0,
                 'subtotal' => 0,
                 'gift_note' => (string) Session::get(self::NOTE_KEY, ''),
-                'free_shipping_threshold' => (int) config('skardu.shipping.free_threshold_pkr', 6000),
+                'free_shipping_threshold' => (int) SettingService::get('free_shipping_threshold_pkr', 6000),
             ];
         }
 
@@ -138,7 +138,7 @@ class CartService
             'count' => $count,
             'subtotal' => $subtotal,
             'gift_note' => (string) Session::get(self::NOTE_KEY, ''),
-            'free_shipping_threshold' => (int) config('skardu.shipping.free_threshold_pkr', 6000),
+            'free_shipping_threshold' => (int) SettingService::get('free_shipping_threshold_pkr', 6000),
         ];
     }
 }

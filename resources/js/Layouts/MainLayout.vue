@@ -153,9 +153,9 @@ onUnmounted(() => {
         <!-- Top Utility Ledger -->
         <div class="announcement-bar" role="region" aria-label="Harvest and shipping notice">
             <p class="announcement-bar__text">
-                <span>Direct from Skardu, Gilgit-Baltistan</span>
-                <span class="announcement-bar__sep" aria-hidden="true">·</span>
-                <span class="announcement-bar__secondary">Naturally Sun-Dried · Unsulfured Harvests</span>
+                <span>{{ site.announcementPrimary || 'Direct from Skardu, Gilgit-Baltistan' }}</span>
+                <span v-if="site.announcementSecondary" class="announcement-bar__sep" aria-hidden="true">·</span>
+                <span v-if="site.announcementSecondary" class="announcement-bar__secondary">{{ site.announcementSecondary }}</span>
                 <span class="announcement-bar__sep" aria-hidden="true">·</span>
                 <span class="announcement-bar__extra">
                     Complimentary Pakistan Delivery Over {{ formatPKR(site.freeShippingThreshold || 6000) }}
@@ -317,7 +317,8 @@ onUnmounted(() => {
                         </p>
                         <div class="footer-brand__contact">
                             <span>{{ site.origin }}</span>
-                            <a :href="`mailto:${site.contactEmail}`">{{ site.contactEmail }}</a>
+                            <a v-if="site.contactEmail" :href="`mailto:${site.contactEmail}`">{{ site.contactEmail }}</a>
+                            <a v-if="site.phone" :href="`tel:${site.phone.replace(/[^+\d]/g, '')}`">{{ site.phone }}</a>
                         </div>
                     </div>
 
@@ -361,6 +362,8 @@ onUnmounted(() => {
                 <div class="footer-bottom">
                     <span>© 2026 SKARDU ORCHARDS. All rights reserved. From the High Valleys of Baltistan.</span>
                     <div class="footer-social">
+                        <a v-if="site.instagramUrl" :href="site.instagramUrl" target="_blank" rel="noopener">Instagram</a>
+                        <a v-if="site.facebookUrl" :href="site.facebookUrl" target="_blank" rel="noopener">Facebook</a>
                         <a href="/admin">Admin Portal</a>
                         <Link href="/contact">Contact</Link>
                         <Link href="/wholesale">Wholesale Desk</Link>

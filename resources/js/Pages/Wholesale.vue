@@ -1,9 +1,12 @@
 <script setup>
-import { ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 
 defineOptions({ layout: MainLayout });
+
+const page = usePage();
+const site = computed(() => page.props.site || {});
 
 const submitted = ref(false);
 const form = useForm({
@@ -76,7 +79,10 @@ function submitWholesale() {
                     <h2 class="display-heading" style="margin-top: 0.8rem;">Open a <em>Partnership</em> Conversation</h2>
                     <div class="editorial-prose" style="margin-top: 1.25rem;">
                         <p>Because our harvests follow natural alpine seasons rather than continuous factory production, early seasonal inquiry lets us reserve dedicated lots directly from partner orchards in Skardu.</p>
-                        <p><strong>Trade Desk Email:</strong> <a href="mailto:trade@skarduorchards.com" style="color: var(--color-burgundy); text-decoration: underline;">trade@skarduorchards.com</a></p>
+                        <p>
+                            <strong>Trade Desk Email:</strong> <a :href="`mailto:${site.tradeEmail || 'trade@skarduorchards.com'}`" style="color: var(--color-burgundy); text-decoration: underline;">{{ site.tradeEmail || 'trade@skarduorchards.com' }}</a>
+                            <template v-if="site.phone"><br /><strong>Direct Phone / WhatsApp:</strong> <a :href="`tel:${site.phone.replace(/[^+\d]/g, '')}`" style="color: var(--color-burgundy); text-decoration: underline;">{{ site.phone }}</a></template>
+                        </p>
                     </div>
                 </div>
 

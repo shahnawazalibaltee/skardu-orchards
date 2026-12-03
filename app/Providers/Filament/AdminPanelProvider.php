@@ -67,6 +67,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Sales & Fulfillment'),
                 NavigationGroup::make('Catalog & Inventory'),
                 NavigationGroup::make('Customers & Communications'),
+                NavigationGroup::make('Store Configuration'),
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_END,

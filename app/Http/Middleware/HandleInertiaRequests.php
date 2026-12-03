@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\CartService;
 use App\Services\CatalogService;
+use App\Services\SettingService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -20,20 +21,26 @@ class HandleInertiaRequests extends Middleware
     {
         $cartService = app(CartService::class);
         $catalogService = app(CatalogService::class);
+        $settings = SettingService::all();
         $user = $request->user();
 
         return [
             ...parent::share($request),
             'site' => [
-                'brandName' => config('skardu.brand_name'),
-                'tagline' => config('skardu.tagline'),
-                'origin' => config('skardu.origin'),
-                'coordinates' => config('skardu.coordinates'),
-                'contactEmail' => config('skardu.contact_email'),
-                'tradeEmail' => config('skardu.trade_email'),
-                'phone' => config('skardu.phone'),
-                'hours' => config('skardu.hours'),
-                'freeShippingThreshold' => config('skardu.shipping.free_threshold_pkr'),
+                'brandName' => $settings['brand_name'],
+                'tagline' => $settings['tagline'],
+                'origin' => $settings['origin_address'],
+                'coordinates' => $settings['coordinates'],
+                'contactEmail' => $settings['contact_email'],
+                'tradeEmail' => $settings['trade_email'],
+                'phone' => $settings['phone'],
+                'whatsapp' => $settings['whatsapp_number'] ?: $settings['phone'],
+                'hours' => $settings['business_hours'],
+                'freeShippingThreshold' => (int) $settings['free_shipping_threshold_pkr'],
+                'announcementPrimary' => $settings['announcement_primary'],
+                'announcementSecondary' => $settings['announcement_secondary'],
+                'instagramUrl' => $settings['instagram_url'],
+                'facebookUrl' => $settings['facebook_url'],
             ],
             'auth' => [
                 'user' => $user ? [

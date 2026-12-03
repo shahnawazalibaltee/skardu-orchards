@@ -37,13 +37,16 @@
         <button onclick="window.print()" class="btn">Print Invoice / Packing Slip</button>
     </div>
 
+    @php
+        $storeSettings = \App\Services\SettingService::all();
+    @endphp
     <div class="sheet">
         <div class="top">
             <div>
                 <img src="{{ asset('assets/brand/logo-primary.png') }}" alt="SKARDU ORCHARDS" class="logo">
                 <div style="font-size:12px;color:#6B5444;margin-top:8px;">
-                    Skardu, Gilgit-Baltistan, Pakistan<br>
-                    {{ config('skardu.contact_email') }} · {{ config('skardu.phone') }}
+                    {{ $storeSettings['origin_address'] }}<br>
+                    {{ $storeSettings['contact_email'] }}@if (!empty($storeSettings['phone'])) · {{ $storeSettings['phone'] }}@endif
                 </div>
             </div>
             <div class="doc-title">
@@ -129,6 +132,12 @@
         @if ($order->gift_note)
         <div class="cod-box" style="margin-top:12px;">
             <strong>Customer Gift Card Message:</strong> “{{ $order->gift_note }}”
+        </div>
+        @endif
+
+        @if (!empty($storeSettings['invoice_footer_note']))
+        <div style="margin-top:24px;padding-top:14px;border-top:1px solid #EAE2D7;font-size:11.5px;color:#6B5444;line-height:1.55;">
+            {{ $storeSettings['invoice_footer_note'] }}
         </div>
         @endif
     </div>

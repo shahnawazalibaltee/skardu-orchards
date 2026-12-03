@@ -199,17 +199,24 @@ class SeoService
 
     private static function organizationSchema(string $baseUrl): array
     {
-        return [
+        $settings = SettingService::all();
+        $sameAs = array_values(array_filter([
+            $settings['instagram_url'] ?? '',
+            $settings['facebook_url'] ?? '',
+        ]));
+
+        $schema = [
             '@type' => 'Organization',
             '@id' => "{$baseUrl}/#organization",
-            'name' => config('skardu.brand_name', 'SKARDU ORCHARDS'),
-            'slogan' => config('skardu.tagline', 'From the High Valleys of Baltistan'),
+            'name' => $settings['brand_name'] ?: 'SKARDU ORCHARDS',
+            'slogan' => $settings['tagline'] ?: 'From the High Valleys of Baltistan',
             'url' => $baseUrl,
             'logo' => [
                 '@type' => 'ImageObject',
                 'url' => self::absoluteUrl('/assets/brand/logo-primary.png'),
             ],
-            'email' => config('skardu.contact_email'),
+            'email' => $settings['contact_email'],
+            'telephone' => $settings['phone'],
             'address' => [
                 '@type' => 'PostalAddress',
                 'addressLocality' => 'Skardu',
@@ -221,6 +228,12 @@ class SeoService
                 'name' => 'Pakistan',
             ],
         ];
+
+        if (!empty($sameAs)) {
+            $schema['sameAs'] = $sameAs;
+        }
+
+        return $schema;
     }
 
     private static function websiteSchema(string $baseUrl): array

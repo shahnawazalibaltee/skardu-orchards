@@ -162,6 +162,7 @@ class StorefrontCommerceTest extends TestCase
             '/admin/users',
             "/admin/users/{$admin->id}/edit",
             '/admin/newsletter-subscribers',
+            '/admin/store-settings',
         ];
 
         foreach ($adminRoutes as $url) {
@@ -206,8 +207,15 @@ class StorefrontCommerceTest extends TestCase
         $this->assertEquals(Order::STATUS_DISPATCHED, $order->order_status);
         $this->assertEquals('77401928371', $order->tracking_number);
 
-        // 3. Admin can render printable invoice & edit page
-        $this->actingAs($admin)->get(route('admin.orders.invoice', $order))->assertStatus(200);
+        // 3. Admin can update Store Settings dynamically and see them on printable invoice
+        \App\Services\SettingService::setMany([
+            'contact_email' => 'care@skarduorchards.com',
+            'phone' => '+92 349 5362692',
+        ]);
+        $this->actingAs($admin)->get(route('admin.orders.invoice', $order))
+            ->assertStatus(200)
+            ->assertSee('care@skarduorchards.com')
+            ->assertSee('+92 349 5362692');
         $this->actingAs($admin)->get("/admin/orders/{$order->id}/edit")->assertStatus(200);
 
         // 4. Cancel & Restock restores deducted inventory atomically

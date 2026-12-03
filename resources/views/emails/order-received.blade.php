@@ -78,9 +78,13 @@
             </td>
         </tr>
 
+        @php
+            $mailSettings = \App\Services\SettingService::all();
+        @endphp
         <tr>
-            <td style="padding:18px 32px;background:#2B1717;color:#F7F5F0;text-align:center;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;">
-                SKARDU ORCHARDS · From the High Valleys of Baltistan
+            <td style="padding:18px 32px;background:#2B1717;color:#F7F5F0;text-align:center;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;line-height:1.8;">
+                SKARDU ORCHARDS · From the High Valleys of Baltistan<br>
+                <span style="opacity:0.78;letter-spacing:0.06em;text-transform:none;">{{ $mailSettings['contact_email'] }}@if (!empty($mailSettings['phone'])) · {{ $mailSettings['phone'] }}@endif</span>
             </td>
         </tr>
     </table>

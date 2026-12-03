@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Services\CatalogService;
 use App\Services\OrderService;
+use App\Services\SettingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -99,6 +100,9 @@ class CheckoutController extends Controller
         abort_unless($canView, 403);
 
         $paymentConfig = config("skardu.payments.{$order->payment_method}", config('skardu.payments.cod'));
+        $paymentInstructions = $order->payment_method === 'bank_transfer'
+            ? SettingService::get('bank_transfer_instructions', $paymentConfig['instructions'])
+            : SettingService::get('cod_instructions', $paymentConfig['instructions']);
 
         \App\Services\SeoService::share([
             'title' => "Order {$order->order_number} | SKARDU ORCHARDS",
@@ -114,7 +118,7 @@ class CheckoutController extends Controller
                 'verify_url' => $order->verificationUrl(),
                 'payment_status' => Order::paymentStatusLabels()[$order->payment_status] ?? $order->payment_status,
                 'payment_method_name' => $paymentConfig['name'],
-                'payment_instructions' => $paymentConfig['instructions'],
+                'payment_instructions' => $paymentInstructions,
                 'customer_name' => $order->customer_name,
                 'customer_email' => $order->customer_email,
                 'customer_phone' => $order->customer_phone,
@@ -157,6 +161,9 @@ class CheckoutController extends Controller
             ->firstOrFail();
 
         $paymentConfig = config("skardu.payments.{$order->payment_method}", config('skardu.payments.cod'));
+        $paymentInstructions = $order->payment_method === 'bank_transfer'
+            ? SettingService::get('bank_transfer_instructions', $paymentConfig['instructions'])
+            : SettingService::get('cod_instructions', $paymentConfig['instructions']);
 
         \App\Services\SeoService::share([
             'title' => "Confirm Order {$order->order_number} | SKARDU ORCHARDS",

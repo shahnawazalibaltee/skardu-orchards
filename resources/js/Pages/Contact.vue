@@ -1,9 +1,12 @@
 <script setup>
-import { ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 
 defineOptions({ layout: MainLayout });
+
+const page = usePage();
+const site = computed(() => page.props.site || {});
 
 const submitted = ref(false);
 const form = useForm({
@@ -53,14 +56,17 @@ function submitContact() {
                         <span class="eyebrow">Direct Correspondence</span>
                         <h2 class="standard-block__title" style="margin-top: 0.65rem;">Customer Care</h2>
                         <p class="standard-block__body">
-                            Email: <a href="mailto:hello@skarduorchards.com" style="color: var(--color-burgundy); text-decoration: underline;">hello@skarduorchards.com</a><br />
-                            Hours: Monday – Saturday · 9:00 AM – 6:00 PM PKT
+                            Email: <a :href="`mailto:${site.contactEmail || 'hello@skarduorchards.com'}`" style="color: var(--color-burgundy); text-decoration: underline;">{{ site.contactEmail || 'hello@skarduorchards.com' }}</a><br />
+                            <template v-if="site.phone">
+                                Phone / WhatsApp: <a :href="`tel:${site.phone.replace(/[^+\d]/g, '')}`" style="color: var(--color-burgundy); text-decoration: underline;">{{ site.phone }}</a><br />
+                            </template>
+                            Hours: {{ site.hours || 'Monday – Saturday · 9:00 AM – 6:00 PM PKT' }}
                         </p>
                     </div>
                     <div class="standard-block" style="margin-bottom: 2rem;">
                         <span class="eyebrow">Origin &amp; Sourcing</span>
                         <h2 class="standard-block__title" style="margin-top: 0.65rem;">Skardu Valley, Gilgit-Baltistan</h2>
-                        <p class="standard-block__body">Skardu, Gilgit-Baltistan, Pakistan<br />35°17′N 75°38′E · 2,228m Elevation</p>
+                        <p class="standard-block__body">{{ site.origin || 'Skardu, Gilgit-Baltistan, Pakistan' }}<br />{{ site.coordinates || '35°17′N 75°38′E · 2,228m' }}</p>
                     </div>
                     <div class="standard-block">
                         <span class="eyebrow">Wholesale &amp; Gifting</span>

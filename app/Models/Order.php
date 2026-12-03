@@ -46,8 +46,10 @@ class Order extends Model
         'cancelled_at',
         'cancellation_reason',
         'gift_note',
+        'coupon_code',
         'currency_code',
         'subtotal_pkr',
+        'discount_pkr',
         'shipping_pkr',
         'total_pkr',
         'admin_notes',
@@ -58,6 +60,7 @@ class Order extends Model
     {
         return [
             'subtotal_pkr' => 'integer',
+            'discount_pkr' => 'integer',
             'shipping_pkr' => 'integer',
             'total_pkr' => 'integer',
             'placed_at' => 'datetime',

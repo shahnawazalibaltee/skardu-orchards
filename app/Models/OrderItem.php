@@ -16,6 +16,7 @@ class OrderItem extends Model
         'sku',
         'weight_label',
         'origin_snapshot',
+        'custom_details',
         'image_snapshot',
         'unit_price_pkr',
         'quantity',

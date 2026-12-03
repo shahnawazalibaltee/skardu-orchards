@@ -154,6 +154,7 @@ jobs:
             mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 
             \$PHP_BIN artisan migrate --force
+            \$PHP_BIN artisan db:seed --class=AdvancedCommerceSeeder --force
             \$PHP_BIN artisan storage:link || true
             \$PHP_BIN artisan filament:assets || true
             \$PHP_BIN artisan optimize:clear

@@ -157,6 +157,7 @@ function cancelOrder() {
                                 <td>
                                     <strong>{{ item.product_name }}</strong>
                                     <div style="font-size: 0.78rem; color: var(--color-walnut);">{{ item.weight_label }}</div>
+                                    <div v-if="item.custom_details" class="cart-item__custom">Box Selection: {{ item.custom_details }}</div>
                                 </td>
                                 <td class="tabular-nums">{{ item.quantity }}</td>
                                 <td class="tabular-nums" style="text-align: right;">{{ formatPKR(item.line_total_pkr) }}</td>
@@ -167,6 +168,10 @@ function cancelOrder() {
 
                 <div style="max-width: 340px; margin-left: auto; margin-top: 1.25rem;">
                     <div class="summary-line"><span>Subtotal</span><span class="tabular-nums">{{ formatPKR(order.subtotal_pkr) }}</span></div>
+                    <div v-if="order.discount_pkr > 0" class="summary-line" style="color: #2f5b3a;">
+                        <span>Promo{{ order.coupon_code ? ` (${order.coupon_code})` : '' }}</span>
+                        <span class="tabular-nums">− {{ formatPKR(order.discount_pkr) }}</span>
+                    </div>
                     <div class="summary-line"><span>Delivery</span><span class="tabular-nums">{{ order.shipping_pkr === 0 ? 'Complimentary' : formatPKR(order.shipping_pkr) }}</span></div>
                     <div class="summary-line summary-line--total"><span>Total</span><strong class="tabular-nums">{{ formatPKR(order.total_pkr) }}</strong></div>
                 </div>

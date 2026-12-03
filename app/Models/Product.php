@@ -69,6 +69,18 @@ class Product extends Model
             ->orderBy('sort_order');
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class)->latest();
+    }
+
+    public function approvedReviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class)
+            ->where('is_approved', true)
+            ->latest();
+    }
+
     public function getPrimaryImageUrlAttribute(): string
     {
         return MediaService::url($this->primary_image);

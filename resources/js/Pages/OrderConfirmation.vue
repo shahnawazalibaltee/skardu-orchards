@@ -97,6 +97,7 @@ function printReceipt() {
                                 <td>
                                     <strong>{{ item.product_name }}</strong>
                                     <div style="font-size: 0.78rem; color: var(--color-walnut);">{{ item.weight_label }} · {{ item.origin_snapshot }}</div>
+                                    <div v-if="item.custom_details" class="cart-item__custom">Box Selection: {{ item.custom_details }}</div>
                                 </td>
                                 <td class="tabular-nums">{{ item.quantity }}</td>
                                 <td class="tabular-nums" style="text-align: right;">{{ formatPKR(item.line_total_pkr) }}</td>
@@ -107,12 +108,19 @@ function printReceipt() {
 
                 <div style="max-width: 340px; margin-left: auto; margin-top: 1.5rem;">
                     <div class="summary-line"><span>Subtotal</span><span class="tabular-nums">{{ formatPKR(order.subtotal_pkr) }}</span></div>
+                    <div v-if="order.discount_pkr > 0" class="summary-line" style="color: #2f5b3a;">
+                        <span>Promo{{ order.coupon_code ? ` (${order.coupon_code})` : '' }}</span>
+                        <span class="tabular-nums">− {{ formatPKR(order.discount_pkr) }}</span>
+                    </div>
                     <div class="summary-line"><span>Delivery</span><span class="tabular-nums">{{ order.shipping_pkr === 0 ? 'Complimentary' : formatPKR(order.shipping_pkr) }}</span></div>
                     <div class="summary-line summary-line--total"><span>Total</span><strong class="tabular-nums">{{ formatPKR(order.total_pkr) }}</strong></div>
                 </div>
 
                 <div class="receipt-actions" style="margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--border-hairline); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;">
-                    <button type="button" class="btn btn--outline" @click="printReceipt">Print Receipt</button>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                        <button type="button" class="btn btn--outline" @click="printReceipt">Print Receipt</button>
+                        <Link :href="`/track-order?order=${encodeURIComponent(order.order_number)}`" class="btn btn--outline">Track Order</Link>
+                    </div>
                     <div style="display: flex; flex-wrap: wrap; gap: 0.85rem;">
                         <Link href="/account" class="btn btn--outline">View in Account</Link>
                         <Link href="/shop" class="btn btn--primary">Continue Shopping</Link>

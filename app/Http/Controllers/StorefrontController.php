@@ -2,8 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\JournalPost;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductReview;
+use App\Models\StockAlert;
 use App\Services\CatalogService;
 use App\Services\SeoService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -347,13 +353,212 @@ class StorefrontController extends Controller
         return Inertia::render('Terms');
     }
 
+    public function buildBox(): Response
+    {
+        $boxProduct = $this->catalog->findProductBySlug('custom-baltistan-gift-box');
+        $harvestOptions = collect($this->catalog->getProducts())
+            ->filter(fn ($p) => $p['category_slug'] !== 'gift-collections')
+            ->values()
+            ->all();
+
+        SeoService::share([
+            'title' => 'Build Your Own Baltistan Gift Box Studio | SKARDU ORCHARDS',
+            'description' => 'Compose a custom 4- or 6-compartment warm-ivory linen gift chest filled with your choice of Skardu Halman apricots, hand-cracked mountain walnuts, white mulberries, and sour cherries.',
+            'canonical' => url('/build-a-box'),
+            'image' => '/assets/images/prod-tasting-chest.jpg',
+            'schemas' => [
+                SeoService::breadcrumbSchema([
+                    ['name' => 'Home', 'url' => '/'],
+                    ['name' => 'Gift Collections', 'url' => '/gifts'],
+                    ['name' => 'Build Your Own Gift Box', 'url' => '/build-a-box'],
+                ]),
+            ],
+        ]);
+
+        return Inertia::render('BuildBox', [
+            'boxProduct' => $boxProduct,
+            'harvestOptions' => $harvestOptions,
+        ]);
+    }
+
+    public function journalIndex(): Response
+    {
+        $posts = JournalPost::query()
+            ->where('is_published', true)
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (JournalPost $p) => [
+                'slug' => $p->slug,
+                'title' => $p->title,
+                'subtitle' => $p->subtitle,
+                'category' => $p->category,
+                'excerpt' => $p->excerpt,
+                'cover_image' => $p->cover_image_url,
+                'cover_alt' => $p->cover_alt ?: $p->title,
+                'author_name' => $p->author_name,
+                'read_time_minutes' => $p->read_time_minutes,
+                'published_label' => ($p->published_at ?? $p->created_at)?->format('j F Y'),
+            ])
+            ->all();
+
+        SeoService::share([
+            'title' => 'Orchard Journal — Baltistan Harvest Notes, Provenance & Gifting | SKARDU ORCHARDS',
+            'description' => 'Stories from Skardu, Shigar, Kharmang, and Khaplu orchards: unsulfured sun-drying craft, high-altitude walnut terroir, storage guides, and luxury mountain gifting.',
+            'canonical' => url('/journal'),
+            'image' => '/assets/images/origin-skardu-valley.jpg',
+            'schemas' => [
+                SeoService::breadcrumbSchema([
+                    ['name' => 'Home', 'url' => '/'],
+                    ['name' => 'Orchard Journal', 'url' => '/journal'],
+                ]),
+            ],
+        ]);
+
+        return Inertia::render('JournalIndex', [
+            'posts' => $posts,
+        ]);
+    }
+
+    public function journalShow(string $slug): Response
+    {
+        $post = JournalPost::query()
+            ->where('slug', $slug)
+            ->where('is_published', true)
+            ->firstOrFail();
+
+        $related = JournalPost::query()
+            ->where('is_published', true)
+            ->where('id', '!=', $post->id)
+            ->orderByDesc('published_at')
+            ->limit(2)
+            ->get()
+            ->map(fn (JournalPost $p) => [
+                'slug' => $p->slug,
+                'title' => $p->title,
+                'category' => $p->category,
+                'excerpt' => $p->excerpt,
+                'cover_image' => $p->cover_image_url,
+                'read_time_minutes' => $p->read_time_minutes,
+                'published_label' => ($p->published_at ?? $p->created_at)?->format('j F Y'),
+            ])
+            ->all();
+
+        $title = $post->meta_title ?: "{$post->title} | Orchard Journal — SKARDU ORCHARDS";
+        $description = $post->meta_description ?: $post->excerpt;
+
+        $articleData = [
+            'slug' => $post->slug,
+            'title' => $post->title,
+            'subtitle' => $post->subtitle,
+            'category' => $post->category,
+            'excerpt' => $post->excerpt,
+            'body' => $post->body,
+            'cover_image' => $post->cover_image_url,
+            'cover_alt' => $post->cover_alt ?: $post->title,
+            'author_name' => $post->author_name,
+            'read_time_minutes' => $post->read_time_minutes,
+            'published_label' => ($post->published_at ?? $post->created_at)?->format('j F Y'),
+            'published_iso' => ($post->published_at ?? $post->created_at)?->toAtomString(),
+            'updated_iso' => $post->updated_at?->toAtomString(),
+        ];
+
+        SeoService::share([
+            'title' => $title,
+            'description' => $description,
+            'canonical' => url("/journal/{$post->slug}"),
+            'type' => 'article',
+            'image' => $post->cover_image_url,
+            'image_alt' => $post->cover_alt ?: $post->title,
+            'schemas' => [
+                SeoService::breadcrumbSchema([
+                    ['name' => 'Home', 'url' => '/'],
+                    ['name' => 'Orchard Journal', 'url' => '/journal'],
+                    ['name' => $post->title, 'url' => "/journal/{$post->slug}"],
+                ]),
+                SeoService::articleSchema($articleData),
+            ],
+        ]);
+
+        return Inertia::render('JournalShow', [
+            'post' => $articleData,
+            'relatedPosts' => $related,
+        ]);
+    }
+
+    public function storeReview(Request $request, string $slug): RedirectResponse
+    {
+        $product = Product::where('slug', $slug)->where('is_active', true)->firstOrFail();
+
+        $data = $request->validate([
+            'reviewer_name' => ['required', 'string', 'max:100'],
+            'reviewer_city' => ['nullable', 'string', 'max:80'],
+            'reviewer_email' => ['required', 'email', 'max:150'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'title' => ['nullable', 'string', 'max:140'],
+            'body' => ['required', 'string', 'min:12', 'max:1500'],
+        ]);
+
+        $email = strtolower(trim($data['reviewer_email']));
+        $matchingOrder = Order::query()
+            ->whereRaw('LOWER(customer_email) = ?', [$email])
+            ->where('order_status', '!=', Order::STATUS_CANCELLED)
+            ->whereHas('items', fn ($q) => $q->where('product_id', $product->id))
+            ->latest('id')
+            ->first();
+
+        ProductReview::create([
+            'product_id' => $product->id,
+            'user_id' => $request->user()?->id,
+            'order_id' => $matchingOrder?->id,
+            'reviewer_name' => trim($data['reviewer_name']),
+            'reviewer_city' => filled($data['reviewer_city'] ?? null) ? trim($data['reviewer_city']) : null,
+            'reviewer_email' => $email,
+            'rating' => (int) $data['rating'],
+            'title' => filled($data['title'] ?? null) ? trim($data['title']) : null,
+            'body' => trim($data['body']),
+            'is_verified_purchase' => $matchingOrder !== null,
+            'is_approved' => false,
+        ]);
+
+        return back()->with('success', 'Thank you for your tasting note. Your review has been received and will appear once approved by our team.');
+    }
+
+    public function storeStockAlert(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'product_variant_id' => ['required', 'integer', 'exists:product_variants,id'],
+            'email' => ['required', 'email', 'max:150'],
+            'phone' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $email = strtolower(trim($data['email']));
+
+        StockAlert::firstOrCreate(
+            [
+                'product_variant_id' => (int) $data['product_variant_id'],
+                'email' => $email,
+                'notified_at' => null,
+            ],
+            [
+                'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null,
+            ]
+        );
+
+        return back()->with('success', 'You are on the harvest waitlist. We will email you immediately when this pack size is restocked.');
+    }
+
     public function sitemap()
     {
         $categories = $this->catalog->getCategories();
         $products = $this->catalog->getProducts();
+        $journalPosts = JournalPost::query()
+            ->where('is_published', true)
+            ->orderByDesc('published_at')
+            ->get();
 
         return response()
-            ->view('sitemap', compact('categories', 'products'))
+            ->view('sitemap', compact('categories', 'products', 'journalPosts'))
             ->header('Content-Type', 'application/xml; charset=utf-8');
     }
 }

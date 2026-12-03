@@ -40,11 +40,16 @@ class CatalogService
     public function getProducts(): array
     {
         return Cache::remember('skardu.catalog.products', self::TTL_SECONDS, function () {
-            return Product::query()
+            $query = Product::query()
                 ->where('is_active', true)
                 ->with(['category', 'activeVariants'])
-                ->orderBy('sort_order')
-                ->get()
+                ->orderBy('sort_order');
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('product_reviews')) {
+                $query->with(['approvedReviews']);
+            }
+
+            return $query->get()
                 ->map(fn (Product $p) => $this->serializeProduct($p))
                 ->all();
         });
@@ -176,6 +181,23 @@ class CatalogService
             'meta_title' => $p->meta_title,
             'meta_description' => $p->meta_description,
             'updated_at' => $p->updated_at?->toAtomString(),
+            'reviews_count' => $p->relationLoaded('approvedReviews') ? $p->approvedReviews->count() : 0,
+            'rating_avg' => ($p->relationLoaded('approvedReviews') && $p->approvedReviews->count() > 0)
+                ? round((float) $p->approvedReviews->avg('rating'), 1)
+                : null,
+            'reviews' => $p->relationLoaded('approvedReviews')
+                ? $p->approvedReviews->take(20)->map(fn ($r) => [
+                    'id' => $r->id,
+                    'reviewer_name' => $r->reviewer_name,
+                    'reviewer_city' => $r->reviewer_city,
+                    'rating' => $r->rating,
+                    'title' => $r->title,
+                    'body' => $r->body,
+                    'is_verified_purchase' => (bool) $r->is_verified_purchase,
+                    'date' => $r->created_at?->format('j F Y'),
+                    'iso_date' => $r->created_at?->toDateString(),
+                ])->values()->all()
+                : [],
             'variants' => $variants,
         ];
     }

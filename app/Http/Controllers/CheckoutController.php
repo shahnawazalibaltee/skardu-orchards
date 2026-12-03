@@ -72,6 +72,7 @@ class CheckoutController extends Controller
             'shipping_postal_code' => ['nullable', 'string', 'max:24'],
             'shipping_zone_code' => ['required', 'string', 'exists:shipping_zones,code'],
             'payment_method' => ['required', 'string', Rule::in(array_keys(config('skardu.payments')))],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
             'gift_note' => ['nullable', 'string', 'max:240'],
         ]);
 
@@ -136,6 +137,8 @@ class CheckoutController extends Controller
                     'at' => $l->created_at?->format('d M Y, g:i A'),
                 ])->all(),
                 'gift_note' => $order->gift_note,
+                'coupon_code' => $order->coupon_code,
+                'discount_pkr' => (int) $order->discount_pkr,
                 'subtotal_pkr' => $order->subtotal_pkr,
                 'shipping_pkr' => $order->shipping_pkr,
                 'total_pkr' => $order->total_pkr,
@@ -145,6 +148,7 @@ class CheckoutController extends Controller
                     'sku' => $i->sku,
                     'weight_label' => $i->weight_label,
                     'origin_snapshot' => $i->origin_snapshot,
+                    'custom_details' => $i->custom_details,
                     'unit_price_pkr' => $i->unit_price_pkr,
                     'quantity' => $i->quantity,
                     'line_total_pkr' => $i->line_total_pkr,
@@ -188,12 +192,15 @@ class CheckoutController extends Controller
                 'courier_name' => $order->courier_name,
                 'tracking_number' => $order->tracking_number,
                 'subtotal_pkr' => $order->subtotal_pkr,
+                'coupon_code' => $order->coupon_code,
+                'discount_pkr' => (int) $order->discount_pkr,
                 'shipping_pkr' => $order->shipping_pkr,
                 'total_pkr' => $order->total_pkr,
                 'items' => $order->items->map(fn ($i) => [
                     'product_name' => $i->product_name,
                     'sku' => $i->sku,
                     'weight_label' => $i->weight_label,
+                    'custom_details' => $i->custom_details,
                     'quantity' => $i->quantity,
                     'line_total_pkr' => $i->line_total_pkr,
                 ])->all(),
@@ -201,6 +208,105 @@ class CheckoutController extends Controller
             'confirmUrl' => URL::signedRoute('orders.verify.confirm', ['orderNumber' => $order->order_number]),
             'cancelUrl' => URL::signedRoute('orders.verify.cancel', ['orderNumber' => $order->order_number]),
         ]);
+    }
+
+    public function trackOrder(Request $request): Response
+    {
+        \App\Services\SeoService::share([
+            'title' => 'Track Your Order — Live Dispatch & Courier Status | SKARDU ORCHARDS',
+            'description' => 'Track your SKARDU ORCHARDS dried fruit or linen gift box order across Pakistan using your order number and email or phone number.',
+            'canonical' => url('/track-order'),
+        ]);
+
+        $orderNumber = strtoupper(trim((string) $request->input('order_number', $request->query('order', ''))));
+        $contact = trim((string) $request->input('contact', ''));
+        $trackedOrder = null;
+        $errorMessage = null;
+
+        if ($request->isMethod('post')) {
+            $request->validate([
+                'order_number' => ['required', 'string', 'max:40'],
+                'contact' => ['required', 'string', 'max:150'],
+            ]);
+
+            $order = Order::query()
+                ->with(['items', 'statusLogs'])
+                ->whereRaw('UPPER(order_number) = ?', [$orderNumber])
+                ->first();
+
+            if ($order && $this->contactMatchesOrder($order, $contact)) {
+                $stageIndex = match ($order->order_status) {
+                    Order::STATUS_PENDING => 1,
+                    Order::STATUS_CONFIRMED => 2,
+                    Order::STATUS_PACKING => 3,
+                    Order::STATUS_DISPATCHED => 4,
+                    Order::STATUS_DELIVERED => 5,
+                    default => 0,
+                };
+
+                $trackedOrder = [
+                    'order_number' => $order->order_number,
+                    'placed_at' => $order->placed_at?->format('j F Y, g:i A'),
+                    'order_status' => $order->order_status,
+                    'order_status_label' => Order::orderStatusLabels()[$order->order_status] ?? $order->order_status,
+                    'payment_status_label' => Order::paymentStatusLabels()[$order->payment_status] ?? $order->payment_status,
+                    'is_cancelled' => $order->order_status === Order::STATUS_CANCELLED,
+                    'stage_index' => $stageIndex,
+                    'customer_name' => $order->customer_name,
+                    'shipping_city' => $order->shipping_city,
+                    'shipping_province' => $order->shipping_province,
+                    'shipping_zone_label' => $order->shipping_zone_label,
+                    'courier_name' => $order->courier_name,
+                    'tracking_number' => $order->tracking_number,
+                    'dispatched_at' => $order->dispatched_at?->format('j F Y, g:i A'),
+                    'delivered_at' => $order->delivered_at?->format('j F Y, g:i A'),
+                    'coupon_code' => $order->coupon_code,
+                    'discount_pkr' => (int) $order->discount_pkr,
+                    'subtotal_pkr' => $order->subtotal_pkr,
+                    'shipping_pkr' => $order->shipping_pkr,
+                    'total_pkr' => $order->total_pkr,
+                    'items' => $order->items->map(fn ($i) => [
+                        'product_name' => $i->product_name,
+                        'weight_label' => $i->weight_label,
+                        'custom_details' => $i->custom_details,
+                        'quantity' => $i->quantity,
+                        'line_total_pkr' => $i->line_total_pkr,
+                    ])->all(),
+                    'status_logs' => $order->statusLogs->map(fn ($l) => [
+                        'note' => $l->note,
+                        'at' => $l->created_at?->format('d M Y, g:i A'),
+                    ])->all(),
+                ];
+            } else {
+                $errorMessage = 'We could not find an order matching that order number and email/phone combination. Please check your confirmation email or message our WhatsApp concierge.';
+            }
+        }
+
+        return Inertia::render('TrackOrder', [
+            'trackedOrder' => $trackedOrder,
+            'lookup' => [
+                'order_number' => $orderNumber,
+                'contact' => $contact,
+            ],
+            'errorMessage' => $errorMessage,
+        ]);
+    }
+
+    private function contactMatchesOrder(Order $order, string $contact): bool
+    {
+        $normalized = strtolower(trim($contact));
+        if ($normalized !== '' && strtolower(trim((string) $order->customer_email)) === $normalized) {
+            return true;
+        }
+
+        $inputDigits = preg_replace('/\D+/', '', $contact);
+        $orderDigits = preg_replace('/\D+/', '', (string) $order->customer_phone);
+
+        if (strlen($inputDigits) >= 7 && strlen($orderDigits) >= 7) {
+            return substr($inputDigits, -9) === substr($orderDigits, -9);
+        }
+
+        return false;
     }
 
     public function verifyConfirm(string $orderNumber): RedirectResponse

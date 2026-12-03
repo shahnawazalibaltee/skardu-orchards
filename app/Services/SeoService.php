@@ -132,7 +132,7 @@ class SeoService
             ];
         }
 
-        return [
+        $schema = [
             '@type' => 'Product',
             'name' => $product['name'],
             'alternateName' => $product['local_name'] ?: null,
@@ -159,6 +159,59 @@ class SeoService
                     : 'https://schema.org/OutOfStock',
                 'offers' => $offers,
             ],
+        ];
+
+        if (!empty($product['reviews_count']) && !empty($product['rating_avg'])) {
+            $schema['aggregateRating'] = [
+                '@type' => 'AggregateRating',
+                'ratingValue' => (string) $product['rating_avg'],
+                'reviewCount' => (int) $product['reviews_count'],
+                'bestRating' => '5',
+                'worstRating' => '1',
+            ];
+
+            if (!empty($product['reviews'])) {
+                $schema['review'] = array_map(fn ($r) => [
+                    '@type' => 'Review',
+                    'author' => [
+                        '@type' => 'Person',
+                        'name' => $r['reviewer_name'],
+                    ],
+                    'datePublished' => $r['iso_date'] ?? now()->toDateString(),
+                    'name' => $r['title'] ?: $product['name'],
+                    'reviewBody' => $r['body'],
+                    'reviewRating' => [
+                        '@type' => 'Rating',
+                        'ratingValue' => (string) $r['rating'],
+                        'bestRating' => '5',
+                        'worstRating' => '1',
+                    ],
+                ], array_slice($product['reviews'], 0, 5));
+            }
+        }
+
+        return $schema;
+    }
+
+    public static function articleSchema(array $post): array
+    {
+        $baseUrl = rtrim(config('app.url', url('/')), '/');
+
+        return [
+            '@type' => 'Article',
+            'headline' => $post['title'],
+            'description' => $post['excerpt'],
+            'image' => self::absoluteUrl($post['cover_image']),
+            'datePublished' => $post['published_iso'] ?? now()->toAtomString(),
+            'dateModified' => $post['updated_iso'] ?? $post['published_iso'] ?? now()->toAtomString(),
+            'author' => [
+                '@type' => 'Organization',
+                'name' => $post['author_name'] ?: 'SKARDU ORCHARDS',
+            ],
+            'publisher' => [
+                '@id' => "{$baseUrl}/#organization",
+            ],
+            'mainEntityOfPage' => self::absoluteUrl('/journal/' . $post['slug']),
         ];
     }
 

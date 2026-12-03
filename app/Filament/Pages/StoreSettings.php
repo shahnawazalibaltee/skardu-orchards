@@ -6,6 +6,7 @@ use App\Services\SettingService;
 use BackedEnum;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -132,6 +133,12 @@ class StoreSettings extends Page
                             ->url()
                             ->maxLength(200)
                             ->placeholder('https://facebook.com/skarduorchards'),
+                        Toggle::make('whatsapp_concierge_enabled')
+                            ->label('Show Floating Quiet WhatsApp Concierge Button on Storefront')
+                            ->default(true),
+                        TextInput::make('whatsapp_concierge_greeting')
+                            ->label('WhatsApp Concierge Pre-Filled Greeting')
+                            ->maxLength(240),
                     ]),
             ]);
     }

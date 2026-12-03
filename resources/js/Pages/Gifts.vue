@@ -1,14 +1,18 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
 
 defineOptions({ layout: MainLayout });
 
-defineProps({
+const props = defineProps({
     giftProducts: { type: Array, default: () => [] },
 });
+
+const curatedGiftProducts = computed(() =>
+    props.giftProducts.filter((p) => p.slug !== 'custom-baltistan-gift-box')
+);
 
 /* Live Linen Stationery Card Studio */
 const cardTo = ref('');
@@ -100,12 +104,27 @@ function submitCorporate() {
 
     <section class="editorial-band">
         <div class="container">
-            <div class="shop-meta-bar">
+            <!-- Bespoke Build-Your-Own Gift Chest Studio Feature Card -->
+            <div class="bespoke-banner">
+                <div class="bespoke-banner__body">
+                    <span class="eyebrow">Bespoke Gifting Studio · New</span>
+                    <h2 class="display-heading" style="margin-top: 0.65rem;">Build Your Own <em>Baltistan</em> Gift Chest</h2>
+                    <p style="color: var(--color-charcoal-secondary); margin: 0.9rem 0 1.45rem; line-height: 1.72; max-width: 54ch;">
+                        Select a 4-compartment classic box (1kg) or 6-compartment grand linen chest (1.5kg), fill every compartment with your preferred single-valley harvests, and include a complimentary printed stationery card.
+                    </p>
+                    <Link href="/build-a-box" class="btn btn--primary">Open Build-a-Box Studio →</Link>
+                </div>
+                <div class="bespoke-banner__media">
+                    <img src="/assets/images/prod-tasting-chest.jpg" alt="Bespoke warm-ivory linen Skardu Orchards gift chest" />
+                </div>
+            </div>
+
+            <div class="shop-meta-bar" style="margin-top: 3rem;">
                 <span class="eyebrow">Signature Presentation Sets</span>
                 <span>Complimentary printed cotton stationery card included with every box</span>
             </div>
             <div class="shop-grid-3">
-                <ProductCard v-for="product in giftProducts" :key="product.id" :product="product" />
+                <ProductCard v-for="product in curatedGiftProducts" :key="product.id" :product="product" />
             </div>
         </div>
     </section>

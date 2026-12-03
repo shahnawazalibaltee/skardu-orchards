@@ -96,9 +96,71 @@ const searchResults = computed(() => {
 });
 
 const remainingFreeShipping = computed(() => {
+    if (cart.value.free_shipping_coupon) return 0;
     const threshold = cart.value.free_shipping_threshold || 6000;
     return Math.max(0, threshold - (cart.value.subtotal || 0));
 });
+
+const freeShippingPct = computed(() => {
+    if (cart.value.free_shipping_coupon) return 100;
+    const threshold = cart.value.free_shipping_threshold || 6000;
+    if (!threshold) return 100;
+    return Math.min(100, Math.round(((cart.value.subtotal || 0) / threshold) * 100));
+});
+
+const drawerNetSubtotal = computed(() => {
+    return Math.max(0, (cart.value.subtotal || 0) - (cart.value.discount_pkr || 0));
+});
+
+const promoInput = ref('');
+const promoBusy = ref(false);
+const addingPairingId = ref(null);
+
+function applyDrawerPromo() {
+    if (!promoInput.value.trim() || promoBusy.value) return;
+    promoBusy.value = true;
+    router.post(
+        '/cart/coupon',
+        { code: promoInput.value.trim() },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                promoInput.value = '';
+            },
+            onFinish: () => {
+                promoBusy.value = false;
+            },
+        }
+    );
+}
+
+function removeDrawerPromo() {
+    router.delete('/cart/coupon', { preserveScroll: true });
+}
+
+function quickAddPairing(variantId) {
+    if (addingPairingId.value) return;
+    addingPairingId.value = variantId;
+    router.post(
+        '/cart/items',
+        { variant_id: variantId, quantity: 1 },
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                addingPairingId.value = null;
+            },
+        }
+    );
+}
+
+const whatsappConciergeHref = computed(() => {
+    const digits = (site.value.whatsappNumber || '').replace(/\D+/g, '');
+    if (!digits) return null;
+    const greeting = site.value.whatsappConciergeGreeting || 'Assalam-o-Alaikum, I would like guidance on Skardu Orchards harvests.';
+    return `https://wa.me/${digits}?text=${encodeURIComponent(greeting)}`;
+});
+
+const isProductDetailPage = computed(() => currentPath.value.startsWith('/products/'));
 
 function updateQty(variantId, newQty) {
     router.patch(`/cart/items/${variantId}`, { quantity: newQty }, { preserveScroll: true });
@@ -193,6 +255,7 @@ onUnmounted(() => {
                 <div class="site-nav--right header-actions">
                     <nav class="site-nav" aria-label="Brand story and account navigation">
                         <Link href="/our-story" class="site-nav__link" :class="{ 'is-current': isActive(['/our-story']) }">Our Story</Link>
+                        <Link href="/journal" class="site-nav__link" :class="{ 'is-current': isActive(['/journal']) }">Journal</Link>
                         <Link href="/wholesale" class="site-nav__link" :class="{ 'is-current': isActive(['/wholesale']) }">Wholesale</Link>
                         <Link href="/account" class="site-nav__link" :class="{ 'is-current': isActive(['/account']) }">
                             {{ authUser ? authUser.name.split(' ')[0] : 'Account' }}
@@ -331,6 +394,7 @@ onUnmounted(() => {
                             <li><Link href="/collections/dried-mulberries" class="footer-col__link">Dried Mulberries</Link></li>
                             <li><Link href="/collections/dried-cherries" class="footer-col__link">Dried Cherries</Link></li>
                             <li><Link href="/gifts" class="footer-col__link">Gift Collections</Link></li>
+                            <li><Link href="/build-a-box" class="footer-col__link">Build Your Own Box</Link></li>
                         </ul>
                     </div>
 
@@ -341,6 +405,7 @@ onUnmounted(() => {
                             <li><Link href="/our-origin" class="footer-col__link">Our Origin</Link></li>
                             <li><Link href="/our-process" class="footer-col__link">Our Process</Link></li>
                             <li><Link href="/quality-sourcing" class="footer-col__link">Quality &amp; Sourcing</Link></li>
+                            <li><Link href="/journal" class="footer-col__link">Orchard Journal</Link></li>
                             <li><Link href="/wholesale" class="footer-col__link">Wholesale &amp; Partnerships</Link></li>
                         </ul>
                     </div>
@@ -348,6 +413,7 @@ onUnmounted(() => {
                     <div>
                         <h3 class="footer-col__heading">Customer Care</h3>
                         <ul class="footer-col__list">
+                            <li><Link href="/track-order" class="footer-col__link">Track Your Order</Link></li>
                             <li><Link href="/contact" class="footer-col__link">Contact Us</Link></li>
                             <li><Link href="/faqs" class="footer-col__link">Frequently Asked Questions</Link></li>
                             <li><Link href="/shipping-returns" class="footer-col__link">Shipping &amp; Returns</Link></li>
@@ -398,6 +464,21 @@ onUnmounted(() => {
                 </div>
 
                 <div v-else>
+                    <!-- Hairline Free-Shipping Progress Bar -->
+                    <div class="shipping-progress" style="margin-bottom: 1.1rem;">
+                        <div class="shipping-progress__label">
+                            <template v-if="remainingFreeShipping > 0">
+                                Add <strong class="tabular-nums">{{ formatPKR(remainingFreeShipping) }}</strong> for complimentary Pakistan delivery
+                            </template>
+                            <template v-else>
+                                <span style="color: #2f5b3a; font-weight: 500;">✓ Complimentary nationwide Pakistan delivery unlocked</span>
+                            </template>
+                        </div>
+                        <div class="shipping-progress__track">
+                            <div class="shipping-progress__fill" :style="{ width: freeShippingPct + '%' }"></div>
+                        </div>
+                    </div>
+
                     <div v-for="item in cart.items" :key="item.variant_id" class="cart-item">
                         <Link :href="`/products/${item.slug}`" @click="closeDrawers">
                             <img class="cart-item__img" :src="item.image" :alt="item.name" />
@@ -407,6 +488,7 @@ onUnmounted(() => {
                                 <div>
                                     <Link :href="`/products/${item.slug}`" class="cart-item__name" @click="closeDrawers">{{ item.name }}</Link>
                                     <div class="cart-item__variant">{{ item.weight }} · {{ item.origin }}</div>
+                                    <div v-if="item.custom_details" class="cart-item__custom">{{ item.custom_details }}</div>
                                 </div>
                                 <button type="button" class="cart-item__remove" @click="removeItem(item.variant_id)">Remove</button>
                             </div>
@@ -420,20 +502,61 @@ onUnmounted(() => {
                             </div>
                         </div>
                     </div>
+
+                    <!-- Smart 1-Click Pairing Upsells -->
+                    <div v-if="cart.pairings && cart.pairings.length" class="bag-pairings">
+                        <div class="bag-pairings__title">Complete Your Tasting Table</div>
+                        <div class="bag-pairings__list">
+                            <div v-for="pair in cart.pairings" :key="pair.variant_id" class="bag-pairing-card">
+                                <img :src="pair.image" :alt="pair.name" class="bag-pairing-card__img" />
+                                <div class="bag-pairing-card__info">
+                                    <Link :href="`/products/${pair.slug}`" class="bag-pairing-card__name" @click="closeDrawers">{{ pair.name }}</Link>
+                                    <div class="bag-pairing-card__meta tabular-nums">{{ pair.weight }} · {{ formatPKR(pair.price) }}</div>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="bag-pairing-card__btn"
+                                    :disabled="addingPairingId === pair.variant_id"
+                                    @click="quickAddPairing(pair.variant_id)"
+                                >
+                                    {{ addingPairingId === pair.variant_id ? '...' : '+ Add' }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div v-if="cart.items.length" class="drawer__footer">
+                <!-- Inline Promo Code Control -->
+                <div class="promo-bar" style="margin-bottom: 0.9rem;">
+                    <div v-if="cart.coupon_code" class="promo-applied">
+                        <span>Promo <strong>{{ cart.coupon_code }}</strong> applied</span>
+                        <button type="button" class="cart-item__remove" @click="removeDrawerPromo">Remove</button>
+                    </div>
+                    <form v-else class="promo-form" @submit.prevent="applyDrawerPromo">
+                        <input
+                            v-model="promoInput"
+                            type="text"
+                            class="promo-form__input"
+                            placeholder="Promo code (e.g. WELCOME10)"
+                            aria-label="Promo code"
+                        />
+                        <button type="submit" class="promo-form__btn" :disabled="promoBusy || !promoInput.trim()">
+                            {{ promoBusy ? '...' : 'Apply' }}
+                        </button>
+                    </form>
+                </div>
+
+                <div v-if="cart.discount_pkr > 0" class="cart-summary__row" style="font-size: 0.85rem; color: #2f5b3a; margin-bottom: 0.35rem;">
+                    <span>Promo Savings ({{ cart.coupon_code }})</span>
+                    <span class="tabular-nums">− {{ formatPKR(cart.discount_pkr) }}</span>
+                </div>
                 <div class="cart-summary__row">
                     <span class="cart-summary__label">Subtotal</span>
-                    <span class="cart-summary__total tabular-nums">{{ formatPKR(cart.subtotal) }}</span>
+                    <span class="cart-summary__total tabular-nums">{{ formatPKR(drawerNetSubtotal) }}</span>
                 </div>
                 <p class="cart-summary__note">
-                    <template v-if="remainingFreeShipping > 0">
-                        Add {{ formatPKR(remainingFreeShipping) }} more for complimentary Pakistan delivery. COD &amp; Bank Transfer / IBFT available at checkout.
-                    </template>
-                    <template v-else>
-                        Your order qualifies for complimentary nationwide Pakistan delivery.
-                    </template>
+                    COD &amp; Bank Transfer / IBFT available at checkout.
                 </p>
                 <div style="display: grid; gap: 0.65rem;">
                     <Link href="/checkout" class="btn btn--primary cart-summary__cta" @click="closeDrawers">Proceed to Checkout</Link>
@@ -465,10 +588,13 @@ onUnmounted(() => {
                         <li><Link href="/collections/dried-mulberries" class="mobile-nav-list__link" @click="closeDrawers"><span>Dried Mulberries</span><span>→</span></Link></li>
                         <li><Link href="/collections/dried-cherries" class="mobile-nav-list__link" @click="closeDrawers"><span>Dried Cherries</span><span>→</span></Link></li>
                         <li><Link href="/gifts" class="mobile-nav-list__link" @click="closeDrawers"><span>Gift Collections</span><span>→</span></Link></li>
+                        <li><Link href="/build-a-box" class="mobile-nav-list__link" @click="closeDrawers"><span>Build Your Own Gift Box</span><span>→</span></Link></li>
                     </ul>
 
                     <div class="mobile-nav-group-label" style="margin-top: 1.5rem;">The House &amp; Care</div>
                     <ul class="mobile-nav-list">
+                        <li><Link href="/journal" class="mobile-nav-list__link" @click="closeDrawers"><span>Orchard Journal</span><span>→</span></Link></li>
+                        <li><Link href="/track-order" class="mobile-nav-list__link" @click="closeDrawers"><span>Track Your Order</span><span>→</span></Link></li>
                         <li><Link href="/our-origin" class="mobile-nav-list__link" @click="closeDrawers"><span>Our Origin · Skardu</span><span>→</span></Link></li>
                         <li><Link href="/our-process" class="mobile-nav-list__link" @click="closeDrawers"><span>Our Process</span><span>→</span></Link></li>
                         <li><Link href="/our-story" class="mobile-nav-list__link" @click="closeDrawers"><span>Our Story</span><span>→</span></Link></li>
@@ -508,5 +634,21 @@ onUnmounted(() => {
                 View Bag ({{ cart.count }}) →
             </button>
         </div>
+
+        <!-- Quiet Luxury Floating WhatsApp Concierge Pill -->
+        <a
+            v-if="site.whatsappConciergeEnabled && whatsappConciergeHref"
+            :href="whatsappConciergeHref"
+            target="_blank"
+            rel="noopener"
+            class="wa-concierge-pill"
+            :class="{ 'is-pdp-lifted': isProductDetailPage }"
+            aria-label="Message SKARDU ORCHARDS Concierge on WhatsApp"
+        >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+            </svg>
+            <span class="wa-concierge-pill__label">Concierge</span>
+        </a>
     </div>
 </template>

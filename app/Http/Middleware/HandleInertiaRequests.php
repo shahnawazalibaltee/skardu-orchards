@@ -41,6 +41,8 @@ class HandleInertiaRequests extends Middleware
                 'announcementSecondary' => $settings['announcement_secondary'],
                 'instagramUrl' => $settings['instagram_url'],
                 'facebookUrl' => $settings['facebook_url'],
+                'whatsappConciergeEnabled' => !empty($settings['whatsapp_concierge_enabled']) && $settings['whatsapp_concierge_enabled'] !== '0',
+                'whatsappConciergeGreeting' => $settings['whatsapp_concierge_greeting'],
             ],
             'auth' => [
                 'user' => $user ? [

@@ -106,6 +106,9 @@
                         @if ($item->origin_snapshot)
                             <div style="font-size:11px;color:#6B5444;">{{ $item->origin_snapshot }}</div>
                         @endif
+                        @if ($item->custom_details)
+                            <div style="font-size:11px;color:#542C2C;margin-top:3px;"><strong>Custom Box Selection:</strong> {{ $item->custom_details }}</div>
+                        @endif
                     </td>
                     <td>{{ $item->weight_label }}</td>
                     <td class="num">{{ $item->quantity }}</td>
@@ -119,6 +122,9 @@
 
         <div class="totals">
             <div class="totals-row"><span>Subtotal</span><span>PKR {{ number_format($order->subtotal_pkr) }}</span></div>
+            @if ($order->discount_pkr > 0)
+            <div class="totals-row" style="color:#4A5A46;"><span>Promo ({{ $order->coupon_code }})</span><span>− PKR {{ number_format($order->discount_pkr) }}</span></div>
+            @endif
             <div class="totals-row"><span>Delivery</span><span>{{ $order->shipping_pkr === 0 ? 'Complimentary' : 'PKR ' . number_format($order->shipping_pkr) }}</span></div>
             <div class="totals-row grand"><span>Total</span><span>PKR {{ number_format($order->total_pkr) }}</span></div>
         </div>

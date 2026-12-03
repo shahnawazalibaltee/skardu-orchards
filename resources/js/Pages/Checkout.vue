@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import { formatPKR } from '../composables/useCurrency';
 
@@ -37,9 +37,34 @@ const activeZone = computed(() => props.shippingZones.find((z) => z.code === for
 
 const shippingPkr = computed(() => {
     if (!cart.value.subtotal || !activeZone.value) return 0;
+    if (cart.value.free_shipping_coupon) return 0;
     if (cart.value.subtotal >= activeZone.value.free_shipping_threshold_pkr) return 0;
     return activeZone.value.rate_pkr;
 });
+
+const discountPkr = computed(() => cart.value.discount_pkr || 0);
+const grandTotalPkr = computed(() => Math.max(0, (cart.value.subtotal || 0) - discountPkr.value) + shippingPkr.value);
+
+const promoInput = ref('');
+const promoBusy = ref(false);
+
+function applyCheckoutPromo() {
+    if (!promoInput.value.trim() || promoBusy.value) return;
+    promoBusy.value = true;
+    router.post(
+        '/cart/coupon',
+        { code: promoInput.value.trim() },
+        {
+            preserveScroll: true,
+            onSuccess: () => { promoInput.value = ''; },
+            onFinish: () => { promoBusy.value = false; },
+        }
+    );
+}
+
+function removeCheckoutPromo() {
+    router.delete('/cart/coupon', { preserveScroll: true });
+}
 
 function selectSavedAddress(addr) {
     selectedAddressId.value = addr.id;
@@ -101,7 +126,7 @@ function submitOrder() {
                                 <span style="color: var(--color-walnut); margin-left: 0.45rem;">({{ cart.count || cart.items.length }} {{ (cart.count || cart.items.length) === 1 ? 'item' : 'items' }})</span>
                             </span>
                             <strong class="tabular-nums" style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--color-charcoal);">
-                                {{ formatPKR(cart.subtotal + shippingPkr) }}
+                                {{ formatPKR(grandTotalPkr) }}
                             </strong>
                         </button>
                         <div v-show="mobileSummaryOpen" class="checkout-mobile-summary__body">
@@ -113,13 +138,15 @@ function submitOrder() {
                                 <div>
                                     <strong>{{ it.name }}</strong>
                                     <div style="font-size: 0.75rem; color: var(--color-walnut);">{{ it.weight }} × {{ it.quantity }}</div>
+                                    <div v-if="it.custom_details" class="cart-item__custom">{{ it.custom_details }}</div>
                                 </div>
                                 <span class="tabular-nums">{{ formatPKR(it.line_total) }}</span>
                             </div>
                             <div style="margin-top: 0.85rem;">
                                 <div class="summary-line"><span>Subtotal</span><span class="tabular-nums">{{ formatPKR(cart.subtotal) }}</span></div>
+                                <div v-if="discountPkr > 0" class="summary-line" style="color: #2f5b3a;"><span>Promo ({{ cart.coupon_code }})</span><span class="tabular-nums">− {{ formatPKR(discountPkr) }}</span></div>
                                 <div class="summary-line"><span>Pakistan Delivery</span><span class="tabular-nums">{{ shippingPkr === 0 ? 'Complimentary' : formatPKR(shippingPkr) }}</span></div>
-                                <div class="summary-line summary-line--total"><span>Total</span><strong class="tabular-nums">{{ formatPKR(cart.subtotal + shippingPkr) }}</strong></div>
+                                <div class="summary-line summary-line--total"><span>Total</span><strong class="tabular-nums">{{ formatPKR(grandTotalPkr) }}</strong></div>
                             </div>
                         </div>
                     </div>
@@ -250,7 +277,7 @@ function submitOrder() {
                         </div>
 
                         <button type="submit" class="btn btn--primary" style="width: 100%; min-height: 54px;" :disabled="form.processing">
-                            {{ form.processing ? 'Confirming Order...' : `Confirm Harvest Order — ${formatPKR(cart.subtotal + shippingPkr)}` }}
+                            {{ form.processing ? 'Confirming Order...' : `Confirm Harvest Order — ${formatPKR(grandTotalPkr)}` }}
                         </button>
                     </form>
                 </div>
@@ -266,14 +293,36 @@ function submitOrder() {
                             <div>
                                 <strong>{{ it.name }}</strong>
                                 <div style="font-size: 0.76rem; color: var(--color-walnut);">{{ it.weight }} × {{ it.quantity }}</div>
+                                <div v-if="it.custom_details" class="cart-item__custom">{{ it.custom_details }}</div>
                             </div>
                             <span class="tabular-nums">{{ formatPKR(it.line_total) }}</span>
                         </div>
                     </div>
-                    <div style="margin-top: 1.1rem;">
+
+                    <div class="promo-bar" style="margin: 1rem 0;">
+                        <div v-if="cart.coupon_code" class="promo-applied">
+                            <span>Promo <strong>{{ cart.coupon_code }}</strong> active</span>
+                            <button type="button" class="cart-item__remove" @click="removeCheckoutPromo">Remove</button>
+                        </div>
+                        <form v-else class="promo-form" @submit.prevent="applyCheckoutPromo">
+                            <input
+                                v-model="promoInput"
+                                type="text"
+                                class="promo-form__input"
+                                placeholder="Promo code (e.g. WELCOME10)"
+                                aria-label="Promo code"
+                            />
+                            <button type="submit" class="promo-form__btn" :disabled="promoBusy || !promoInput.trim()">
+                                {{ promoBusy ? '...' : 'Apply' }}
+                            </button>
+                        </form>
+                    </div>
+
+                    <div style="margin-top: 0.75rem;">
                         <div class="summary-line"><span>Subtotal</span><span class="tabular-nums">{{ formatPKR(cart.subtotal) }}</span></div>
+                        <div v-if="discountPkr > 0" class="summary-line" style="color: #2f5b3a;"><span>Promo ({{ cart.coupon_code }})</span><span class="tabular-nums">− {{ formatPKR(discountPkr) }}</span></div>
                         <div class="summary-line"><span>Pakistan Delivery</span><span class="tabular-nums">{{ shippingPkr === 0 ? 'Complimentary' : formatPKR(shippingPkr) }}</span></div>
-                        <div class="summary-line summary-line--total"><span>Total</span><strong class="tabular-nums">{{ formatPKR(cart.subtotal + shippingPkr) }}</strong></div>
+                        <div class="summary-line summary-line--total"><span>Total</span><strong class="tabular-nums">{{ formatPKR(grandTotalPkr) }}</strong></div>
                     </div>
                 </aside>
             </div>

@@ -34,6 +34,8 @@ class SettingService
             'announcement_secondary' => 'Naturally Sun-Dried · Unsulfured Harvests',
             'instagram_url' => '',
             'facebook_url' => '',
+            'whatsapp_concierge_enabled' => '1',
+            'whatsapp_concierge_greeting' => 'Assalam-o-Alaikum SKARDU ORCHARDS, I would like guidance selecting a seasonal harvest or curated gift box.',
             'invoice_footer_note' => 'Thank you for choosing SKARDU ORCHARDS. For freshness care or parcel assistance within 48 hours of delivery, contact our Skardu care desk.',
         ];
     }

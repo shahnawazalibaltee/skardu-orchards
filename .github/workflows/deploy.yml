@@ -40,90 +40,107 @@ jobs:
           npm ci
           npm run build
 
-      - name: Validate required Hostinger secrets
+      - name: Deploy build to Hostinger over SSH and run Laravel post-deploy
         env:
-          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
-          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
-          SSH_PATH: ${{ secrets.HOSTINGER_DEPLOY_PATH }}
+          RAW_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          RAW_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          RAW_USER: ${{ secrets.HOSTINGER_SSH_USER }}
           SSH_PASS: ${{ secrets.HOSTINGER_SSH_PASSWORD }}
           SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          RAW_PATH: ${{ secrets.HOSTINGER_DEPLOY_PATH }}
         run: |
-          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_PATH" ]; then
-            echo "::error::Missing Hostinger secrets. Add HOSTINGER_SSH_HOST, HOSTINGER_SSH_USER, HOSTINGER_DEPLOY_PATH, and either HOSTINGER_SSH_PASSWORD or HOSTINGER_SSH_KEY in GitHub Repo Settings -> Secrets -> Actions."
-            exit 1
-          fi
-          if [ -z "$SSH_PASS" ] && [ -z "$SSH_KEY" ]; then
-            echo "::error::Add either HOSTINGER_SSH_PASSWORD or HOSTINGER_SSH_KEY in GitHub Repo Settings -> Secrets -> Actions."
-            exit 1
-          fi
-
-      - name: Sync production build to Hostinger via rsync over SSH
-        env:
-          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
-          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT || '65002' }}
-          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
-          SSH_PASS: ${{ secrets.HOSTINGER_SSH_PASSWORD }}
-          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
-          REMOTE_PATH: ${{ secrets.HOSTINGER_DEPLOY_PATH }}
-        run: |
+          set -e
           sudo apt-get update -qq && sudo apt-get install -y -qq sshpass rsync
 
-          SSH_OPTS="-p ${SSH_PORT} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+          # Clean accidental whitespace/newlines from secrets
+          SSH_HOST=$(printf '%s' "$RAW_HOST" | tr -d ' \r\n')
+          SSH_PORT=$(printf '%s' "$RAW_PORT" | tr -d ' \r\n')
+          SSH_PORT=${SSH_PORT:-65002}
+          SSH_USER=$(printf '%s' "$RAW_USER" | tr -d ' \r\n')
+          REMOTE_PATH=$(printf '%s' "$RAW_PATH" | tr -d '\r\n' | sed 's:/*$::')
 
-          if [ -n "$SSH_KEY" ]; then
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$REMOTE_PATH" ]; then
+            echo "::error::Missing HOSTINGER_SSH_HOST, HOSTINGER_SSH_USER, or HOSTINGER_DEPLOY_PATH secret."
+            exit 1
+          fi
+
+          BASE_SSH_OPTS="-p ${SSH_PORT} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20"
+
+          # Use private key ONLY if HOSTINGER_SSH_KEY contains a real PRIVATE KEY; otherwise use password
+          if printf '%s' "$SSH_KEY" | grep -q "PRIVATE KEY"; then
+            echo "Authenticating to Hostinger using SSH private key..."
             mkdir -p ~/.ssh
             printf '%s\n' "$SSH_KEY" > ~/.ssh/hostinger_key
             chmod 600 ~/.ssh/hostinger_key
-            SSH_CMD="ssh -i ~/.ssh/hostinger_key ${SSH_OPTS}"
-          else
-            SSH_CMD="sshpass -e ssh ${SSH_OPTS}"
+            SSH_CMD="ssh -i ~/.ssh/hostinger_key ${BASE_SSH_OPTS} -o BatchMode=yes"
+          elif [ -n "$SSH_PASS" ]; then
+            echo "Authenticating to Hostinger using SSH password..."
             export SSHPASS="$SSH_PASS"
+            SSH_CMD="sshpass -e ssh ${BASE_SSH_OPTS} -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive"
+          else
+            echo "::error::Provide either HOSTINGER_SSH_PASSWORD or a valid PEM private key in HOSTINGER_SSH_KEY."
+            exit 1
           fi
 
-          # Sync code, vendor/, and freshly compiled public/build/ while strictly preserving live .env, DB, and storage
-          rsync -avz --delete \
-            --exclude='/.env' \
-            --exclude='/.env.*' \
-            --exclude='/.htaccess' \
-            --exclude='/.git/' \
-            --exclude='/.github/' \
-            --exclude='/node_modules/' \
-            --exclude='/tests/' \
-            --exclude='/database/database.sqlite' \
-            --exclude='/database/database.sqlite-journal' \
-            --exclude='/database/database.sqlite-shm' \
-            --exclude='/database/database.sqlite-wal' \
-            --exclude='/storage/' \
-            --exclude='/public/storage' \
-            --exclude='/public/css/filament/' \
-            --exclude='/public/js/filament/' \
-            --exclude='/public/fonts/filament/' \
-            -e "$SSH_CMD" \
-            ./ "${SSH_USER}@${SSH_HOST}:${REMOTE_PATH%/}/"
-
-      - name: Run Laravel migrations, Filament assets & caches on Hostinger
-        env:
-          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
-          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT || '65002' }}
-          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
-          SSH_PASS: ${{ secrets.HOSTINGER_SSH_PASSWORD }}
-          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
-          REMOTE_PATH: ${{ secrets.HOSTINGER_DEPLOY_PATH }}
-        run: |
-          SSH_OPTS="-p ${SSH_PORT} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
-
-          if [ -n "$SSH_KEY" ]; then
-            SSH_EXEC="ssh -i ~/.ssh/hostinger_key ${SSH_OPTS}"
-          else
-            export SSHPASS="$SSH_PASS"
-            SSH_EXEC="sshpass -e ssh ${SSH_OPTS}"
-          fi
-
-          $SSH_EXEC "${SSH_USER}@${SSH_HOST}" bash -s <<EOF
+          echo "Testing SSH connection to Hostinger (port ${SSH_PORT})..."
+          $SSH_CMD "${SSH_USER}@${SSH_HOST}" bash -s <<CHECK_EOF
             set -e
-            cd "${REMOTE_PATH%/}"
+            echo "Connected! Home directory: \$(pwd)"
+            if [ ! -d "${REMOTE_PATH}" ]; then
+              echo "::error::Deploy directory '${REMOTE_PATH}' does not exist on Hostinger!"
+              echo "Available folders in home/domains:"
+              ls -la domains 2>/dev/null || ls -la
+              exit 1
+            fi
+            echo "Verified deploy directory exists: ${REMOTE_PATH}"
+            echo "Remote rsync available: \$(command -v rsync || echo NO)"
+          CHECK_EOF
 
-            # Prefer Hostinger's PHP 8.4 CLI binary automatically
+          # Check if remote rsync is available; otherwise fall back to tar-over-SSH
+          if $SSH_CMD "${SSH_USER}@${SSH_HOST}" "command -v rsync >/dev/null 2>&1"; then
+            echo "Syncing production build via rsync..."
+            rsync -az --delete --itemize-changes \
+              --exclude='/.env' \
+              --exclude='/.env.*' \
+              --exclude='/.htaccess' \
+              --exclude='/.git/' \
+              --exclude='/.github/' \
+              --exclude='/node_modules/' \
+              --exclude='/tests/' \
+              --exclude='/database/database.sqlite' \
+              --exclude='/database/database.sqlite-journal' \
+              --exclude='/database/database.sqlite-shm' \
+              --exclude='/database/database.sqlite-wal' \
+              --exclude='/storage/' \
+              --exclude='/public/storage' \
+              --exclude='/public/css/filament/' \
+              --exclude='/public/js/filament/' \
+              --exclude='/public/fonts/filament/' \
+              -e "$SSH_CMD" \
+              ./ "${SSH_USER}@${SSH_HOST}:${REMOTE_PATH}/"
+          else
+            echo "Remote rsync not found — streaming production build via tar over SSH..."
+            tar --exclude='./.env' \
+                --exclude='./.env.*' \
+                --exclude='./.htaccess' \
+                --exclude='./.git' \
+                --exclude='./.github' \
+                --exclude='./node_modules' \
+                --exclude='./tests' \
+                --exclude='./database/database.sqlite*' \
+                --exclude='./storage' \
+                --exclude='./public/storage' \
+                --exclude='./public/css/filament' \
+                --exclude='./public/js/filament' \
+                --exclude='./public/fonts/filament' \
+                -czf - . | $SSH_CMD "${SSH_USER}@${SSH_HOST}" "tar -xzf - -C '${REMOTE_PATH}'"
+          fi
+
+          echo "Running Laravel migrations, Filament assets & cache optimization on Hostinger..."
+          $SSH_CMD "${SSH_USER}@${SSH_HOST}" bash -s <<DEPLOY_EOF
+            set -e
+            cd "${REMOTE_PATH}"
+
             if [ -x /opt/alt/php84/usr/bin/php ]; then
               PHP_BIN=/opt/alt/php84/usr/bin/php
             elif command -v php8.4 >/dev/null 2>&1; then
@@ -142,4 +159,4 @@ jobs:
             \$PHP_BIN artisan optimize:clear
             \$PHP_BIN artisan optimize
             echo "SKARDU ORCHARDS deployed cleanly to skarduorchards.com!"
-          EOF
+          DEPLOY_EOF

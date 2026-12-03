@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Mail\OrderDeliveredMail;
+use App\Mail\OrderDispatchedMail;
 use App\Mail\OrderReceivedMail;
+use App\Models\Coupon;
 use App\Models\CustomerAddress;
 use App\Models\Order;
 use App\Models\ProductVariant;
@@ -65,6 +68,7 @@ class OrderService
                     'sku' => $variant->sku,
                     'weight_label' => $variant->weight_label,
                     'origin_snapshot' => $variant->product->origin,
+                    'custom_details' => $cartItem['custom_details'] ?? null,
                     'image_snapshot' => $variant->product->primary_image_url,
                     'unit_price_pkr' => $variant->price_pkr,
                     'quantity' => $cartItem['quantity'],
@@ -73,6 +77,22 @@ class OrderService
             }
 
             $shippingPkr = $zone->calculateRate($subtotal);
+            $discountPkr = 0;
+            $appliedCouponCode = null;
+            $rawCoupon = $validated['coupon_code'] ?? $this->cartService->getAppliedCouponCode();
+
+            if (filled($rawCoupon)) {
+                $eval = app(CouponService::class)->evaluate($rawCoupon, $subtotal);
+                if ($eval['valid'] && $eval['coupon']) {
+                    $appliedCouponCode = $eval['code'];
+                    $discountPkr = $eval['discount_pkr'];
+                    if ($eval['free_shipping']) {
+                        $shippingPkr = 0;
+                    }
+                    Coupon::where('id', $eval['coupon']->id)->increment('used_count');
+                }
+            }
+
             $paymentMethod = $validated['payment_method'];
             $isBank = $paymentMethod === 'bank_transfer';
             $resolvedUserId = $user?->id ?? User::where('email', $validated['customer_email'])->value('id');
@@ -93,10 +113,12 @@ class OrderService
                 'payment_status' => $isBank ? Order::PAYMENT_AWAITING_VERIFICATION : Order::PAYMENT_PENDING,
                 'order_status' => Order::STATUS_PENDING,
                 'gift_note' => $validated['gift_note'] ?? $cart['gift_note'] ?: null,
+                'coupon_code' => $appliedCouponCode,
                 'currency_code' => config('skardu.currency.code', 'PKR'),
                 'subtotal_pkr' => $subtotal,
+                'discount_pkr' => $discountPkr,
                 'shipping_pkr' => $shippingPkr,
-                'total_pkr' => $subtotal + $shippingPkr,
+                'total_pkr' => max(0, $subtotal - $discountPkr) + $shippingPkr,
                 'placed_at' => now(),
             ]);
 
@@ -204,7 +226,15 @@ class OrderService
             'note' => trim("Dispatched via {$courierName} · Tracking #{$trackingNumber}" . ($note ? " — {$note}" : '')),
         ]);
 
-        return $order->fresh(['items', 'statusLogs']);
+        $fresh = $order->fresh(['items', 'statusLogs']);
+
+        try {
+            Mail::to($fresh->customer_email)->send(new OrderDispatchedMail($fresh));
+        } catch (\Throwable $e) {
+            Log::warning("Dispatch email failed for {$fresh->order_number}: {$e->getMessage()}");
+        }
+
+        return $fresh;
     }
 
     public function recordPayment(Order $order, string $paymentStatus, ?User $actor = null, ?string $reference = null, ?string $note = null, bool $autoConfirmOrder = true): Order
@@ -261,7 +291,15 @@ class OrderService
             'note' => trim('Parcel delivered to customer' . ($markCodPaid ? ' & COD payment collected' : '') . ($note ? " — {$note}" : '')),
         ]);
 
-        return $order->fresh(['items', 'statusLogs']);
+        $fresh = $order->fresh(['items', 'statusLogs']);
+
+        try {
+            Mail::to($fresh->customer_email)->send(new OrderDeliveredMail($fresh));
+        } catch (\Throwable $e) {
+            Log::warning("Delivery email failed for {$fresh->order_number}: {$e->getMessage()}");
+        }
+
+        return $fresh;
     }
 
     public function cancelAndRestock(Order $order, ?User $actor = null, ?string $reason = null, bool $restock = true): Order

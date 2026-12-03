@@ -46,6 +46,8 @@ class OrderForm
                     DateTimePicker::make('dispatched_at')->label('Dispatched At')->disabled(),
                     DateTimePicker::make('delivered_at')->label('Delivered At')->disabled(),
                     TextInput::make('subtotal_pkr')->label('Subtotal')->numeric()->prefix('PKR')->disabled(),
+                    TextInput::make('coupon_code')->label('Promo Code')->placeholder('—')->disabled(),
+                    TextInput::make('discount_pkr')->label('Promo Discount')->numeric()->prefix('PKR')->disabled(),
                     TextInput::make('shipping_pkr')->label('Shipping')->numeric()->prefix('PKR')->disabled(),
                     TextInput::make('total_pkr')->label('Grand Total')->numeric()->prefix('PKR')->disabled(),
                 ]),
@@ -76,6 +78,11 @@ class OrderForm
                             TextInput::make('weight_label')->label('Pack')->disabled(),
                             TextInput::make('quantity')->numeric()->disabled(),
                             TextInput::make('line_total_pkr')->label('Line Total')->prefix('PKR')->disabled(),
+                            TextInput::make('custom_details')
+                                ->label('Custom Box Selection')
+                                ->disabled()
+                                ->visible(fn ($state) => filled($state))
+                                ->columnSpanFull(),
                         ])
                         ->addable(false)
                         ->deletable(false),

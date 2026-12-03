@@ -455,5 +455,7 @@ class DatabaseSeeder extends Seeder
                 $product->variants()->updateOrCreate(['sku' => $v['sku']], $v);
             }
         }
+
+        $this->call(AdvancedCommerceSeeder::class);
     }
 }

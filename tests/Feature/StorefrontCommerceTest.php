@@ -2,13 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Mail\BackInStockMail;
+use App\Mail\OrderDeliveredMail;
+use App\Mail\OrderDispatchedMail;
+use App\Models\Coupon;
 use App\Models\Inquiry;
 use App\Models\NewsletterSubscriber;
 use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductReview;
 use App\Models\ProductVariant;
+use App\Models\StockAlert;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class StorefrontCommerceTest extends TestCase
@@ -32,6 +40,10 @@ class StorefrontCommerceTest extends TestCase
             '/collections/dried-cherries',
             '/products/whole-sun-dried-halman-apricots',
             '/gifts',
+            '/build-a-box',
+            '/journal',
+            '/journal/why-unsulfured-baltistan-apricots-are-never-bright-orange',
+            '/track-order',
             '/our-story',
             '/our-origin',
             '/our-process',
@@ -163,6 +175,10 @@ class StorefrontCommerceTest extends TestCase
             "/admin/users/{$admin->id}/edit",
             '/admin/newsletter-subscribers',
             '/admin/store-settings',
+            '/admin/coupons',
+            '/admin/product-reviews',
+            '/admin/journal-posts',
+            '/admin/stock-alerts',
         ];
 
         foreach ($adminRoutes as $url) {
@@ -247,10 +263,135 @@ class StorefrontCommerceTest extends TestCase
         $checkoutHtml = $this->get('/checkout')->assertStatus(200)->getContent();
         $this->assertStringContainsString('content="noindex, nofollow"', $checkoutHtml);
 
-        // XML Sitemap includes Google Image Sitemap namespace and product images
+        // XML Sitemap includes Google Image Sitemap namespace, product images, and Orchard Journal posts
         $sitemap = $this->get('/sitemap.xml')->assertStatus(200)->getContent();
         $this->assertStringContainsString('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', $sitemap);
         $this->assertStringContainsString('<image:loc>', $sitemap);
         $this->assertStringContainsString('/products/whole-sun-dried-halman-apricots', $sitemap);
+        $this->assertStringContainsString('/journal/why-unsulfured-baltistan-apricots-are-never-bright-orange', $sitemap);
+
+        // Journal article emits Article JSON-LD
+        $articleHtml = $this->get('/journal/why-unsulfured-baltistan-apricots-are-never-bright-orange')
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertStringContainsString('"@type":"Article"', $articleHtml);
+    }
+
+    public function test_promo_codes_custom_gift_box_and_public_order_tracking(): void
+    {
+        $boxVariant = ProductVariant::where('sku', 'SO-BOX-4C')->firstOrFail();
+
+        // Compose bespoke 4-compartment gift chest via /cart/custom-box
+        $this->post('/cart/custom-box', [
+            'variant_id' => $boxVariant->id,
+            'selections' => [
+                'Whole Sun-Dried Halman Apricots',
+                'Hand-Cracked Mountain Walnuts',
+                'Sun-Dried White Mulberries',
+                'Sun-Dried Baltistan Sour Cherries',
+            ],
+            'gift_note' => 'Eid Mubarak from Skardu',
+        ])->assertRedirect(route('cart.index'));
+
+        // Apply seeded WELCOME10 promo code (10% off 7,200 = 720 PKR discount)
+        $this->post('/cart/coupon', ['code' => 'welcome10'])->assertRedirect();
+
+        $this->post('/checkout', [
+            'customer_name' => 'Salman Balti',
+            'customer_email' => 'salman@example.com',
+            'customer_phone' => '+92 345 9876543',
+            'shipping_address' => 'House 8, Sector F-8/3',
+            'shipping_city' => 'Islamabad',
+            'shipping_province' => 'Islamabad Capital Territory',
+            'shipping_zone_code' => 'major',
+            'payment_method' => 'cod',
+        ])->assertRedirect();
+
+        $order = Order::with('items')->latest('id')->firstOrFail();
+        $this->assertEquals('WELCOME10', $order->coupon_code);
+        $this->assertEquals(720, $order->discount_pkr);
+        $this->assertEquals(7200, $order->subtotal_pkr);
+        $this->assertEquals(0, $order->shipping_pkr); // Over PKR 6,000 complimentary
+        $this->assertEquals(6480, $order->total_pkr);
+        $this->assertEquals(1, Coupon::where('code', 'WELCOME10')->value('used_count'));
+        $this->assertStringContainsString('Whole Sun-Dried Halman Apricots', (string) $order->items->first()->custom_details);
+
+        // Public self-service order tracking verifies by Order # + local phone format
+        $this->post('/track-order', [
+            'order_number' => $order->order_number,
+            'contact' => '0345-9876543',
+        ])->assertStatus(200)->assertSee($order->order_number);
+
+        // Wrong email/phone does not expose order data
+        $this->post('/track-order', [
+            'order_number' => $order->order_number,
+            'contact' => 'wrong@example.com',
+        ])->assertStatus(200)->assertSee('could not find an order');
+    }
+
+    public function test_verified_reviews_google_rating_schema_and_automated_fulfillment_and_restock_emails(): void
+    {
+        Mail::fake();
+
+        $product = Product::where('slug', 'whole-sun-dried-halman-apricots')->firstOrFail();
+        $variant = ProductVariant::where('sku', 'SO-APR-250')->firstOrFail();
+
+        // Submit review (pending moderation by default -> no AggregateRating emitted yet)
+        $this->post("/products/{$product->slug}/reviews", [
+            'reviewer_name' => 'Farah Javed',
+            'reviewer_city' => 'Lahore',
+            'reviewer_email' => 'farah@example.com',
+            'rating' => 5,
+            'title' => 'Pure Baltistan honey sweetness',
+            'body' => 'Genuinely unsulfured, clean caramel notes, and arrived sealed fresh.',
+        ])->assertRedirect();
+
+        $review = ProductReview::firstOrFail();
+        $this->assertFalse($review->is_approved);
+        $htmlBefore = $this->get("/products/{$product->slug}")->assertStatus(200)->getContent();
+        $this->assertStringNotContainsString('"aggregateRating"', $htmlBefore);
+
+        // Approve review -> emits Google AggregateRating & Review JSON-LD automatically
+        $review->update(['is_approved' => true]);
+        $htmlAfter = $this->get("/products/{$product->slug}")->assertStatus(200)->getContent();
+        $this->assertStringContainsString('"aggregateRating"', $htmlAfter);
+        $this->assertStringContainsString('Pure Baltistan honey sweetness', $htmlAfter);
+
+        // Automated Dispatch & Delivery emails
+        $this->post('/cart/items', ['variant_id' => $variant->id, 'quantity' => 1]);
+        $this->post('/checkout', [
+            'customer_name' => 'Farah Javed',
+            'customer_email' => 'farah@example.com',
+            'customer_phone' => '+92 301 2223344',
+            'shipping_address' => '12 Main Blvd, DHA Phase 5',
+            'shipping_city' => 'Lahore',
+            'shipping_province' => 'Punjab',
+            'shipping_zone_code' => 'major',
+            'payment_method' => 'cod',
+        ]);
+
+        $order = Order::latest('id')->firstOrFail();
+        $orderService = app(\App\Services\OrderService::class);
+        $admin = User::where('email', 'admin@skarduorchards.com')->firstOrFail();
+
+        $orderService->dispatchOrder($order, 'TCS', 'TCS-99887766', $admin);
+        Mail::assertSent(OrderDispatchedMail::class, fn ($m) => $m->hasTo('farah@example.com'));
+
+        $orderService->markDelivered($order->fresh(), $admin, true);
+        Mail::assertSent(OrderDeliveredMail::class, fn ($m) => $m->hasTo('farah@example.com'));
+
+        // Automated Back-in-Stock email when variant goes from 0 -> > 0
+        $variant->update(['stock_quantity' => 0]);
+        $this->post('/stock-alerts', [
+            'product_variant_id' => $variant->id,
+            'email' => 'waitlist@example.com',
+            'phone' => '+92 300 7778899',
+        ])->assertRedirect();
+
+        $this->assertEquals(1, StockAlert::where('email', 'waitlist@example.com')->whereNull('notified_at')->count());
+
+        $variant->update(['stock_quantity' => 25]);
+        Mail::assertSent(BackInStockMail::class, fn ($m) => $m->hasTo('waitlist@example.com'));
+        $this->assertNotNull(StockAlert::where('email', 'waitlist@example.com')->value('notified_at'));
     }
 }

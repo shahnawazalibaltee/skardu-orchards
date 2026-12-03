@@ -20,6 +20,9 @@
             <image:title>SKARDU ORCHARDS — Luxury Linen Gift Collections</image:title>
         </image:image>
     </url>
+    <url><loc>{{ url('/build-a-box') }}</loc><changefreq>monthly</changefreq><priority>0.85</priority></url>
+    <url><loc>{{ url('/journal') }}</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+    <url><loc>{{ url('/track-order') }}</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
     <url><loc>{{ url('/our-story') }}</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
     <url><loc>{{ url('/our-origin') }}</loc><changefreq>monthly</changefreq><priority>0.85</priority></url>
     <url><loc>{{ url('/our-process') }}</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -53,6 +56,18 @@
         <image:image>
             <image:loc>{{ \App\Services\SeoService::absoluteUrl($product['image']) }}</image:loc>
             <image:title>{{ $product['name'] }} — {{ $product['origin'] }}</image:title>
+        </image:image>
+    </url>
+    @endforeach
+    @foreach ($journalPosts ?? [] as $post)
+    <url>
+        <loc>{{ url('/journal/' . $post->slug) }}</loc>
+        @if ($post->updated_at)<lastmod>{{ $post->updated_at->toAtomString() }}</lastmod>@endif
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+        <image:image>
+            <image:loc>{{ \App\Services\SeoService::absoluteUrl($post->cover_image_url) }}</image:loc>
+            <image:title>{{ $post->title }} — SKARDU ORCHARDS</image:title>
         </image:image>
     </url>
     @endforeach

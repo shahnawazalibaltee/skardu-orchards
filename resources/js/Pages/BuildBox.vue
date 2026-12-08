@@ -33,6 +33,8 @@ const categoryFilters = [
     { key: 'walnuts', label: 'Mountain Walnuts' },
     { key: 'dried-mulberries', label: 'Mulberries' },
     { key: 'dried-cherries', label: 'Cherries' },
+    { key: 'mountain-nuts-seeds', label: 'Nuts & Seeds' },
+    { key: 'dried-fruits-berries', label: 'Figs & Berries' },
 ];
 
 const filteredHarvests = computed(() => {

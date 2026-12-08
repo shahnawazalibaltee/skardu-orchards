@@ -18,8 +18,8 @@ const props = defineProps({
 
 const activeFilter = ref('all');
 const displayedProducts = computed(() => {
-    if (activeFilter.value === 'all') return props.featuredProducts;
-    return props.allProducts.filter((p) => p.category_slug === activeFilter.value);
+    if (activeFilter.value === 'all') return props.featuredProducts.slice(0, 8);
+    return props.allProducts.filter((p) => p.category_slug === activeFilter.value).slice(0, 8);
 });
 
 const giftVariantIndex = ref(0);
@@ -126,7 +126,7 @@ function addGiftBox() {
                 <div>
                     <span class="eyebrow">01 / The Harvest Collection</span>
                     <h2 class="display-heading" id="collections-heading" style="margin-top: 0.9rem;">
-                        Five Expressions of <em>Baltistan</em>
+                        Expressions of <em>Baltistan</em>
                     </h2>
                 </div>
                 <div class="section-header__copy">
@@ -177,6 +177,27 @@ function addGiftBox() {
                     v-for="cat in categories.slice(2, 5)"
                     :key="cat.id"
                     :href="cat.slug === 'gift-collections' ? '/gifts' : `/collections/${cat.slug}`"
+                    class="category-card"
+                >
+                    <div class="category-card__media">
+                        <img :src="cat.image" :alt="cat.alt" class="category-card__img" loading="lazy" width="600" height="800" />
+                    </div>
+                    <div class="category-card__meta">
+                        <h3 class="category-card__name">{{ cat.name }}</h3>
+                        <span class="category-card__local">{{ cat.local_name }}</span>
+                    </div>
+                    <div class="category-card__details">
+                        <p class="category-card__tagline">{{ cat.tagline }}</p>
+                        <span class="category-card__season">{{ cat.harvest_window }}</span>
+                    </div>
+                </Link>
+            </div>
+
+            <div class="collection-trio reveal" v-if="categories.length > 5" style="margin-top: clamp(2.25rem, 4vw, 3.25rem);">
+                <Link
+                    v-for="cat in categories.slice(5)"
+                    :key="cat.id"
+                    :href="`/collections/${cat.slug}`"
                     class="category-card"
                 >
                     <div class="category-card__media">
@@ -271,8 +292,11 @@ function addGiftBox() {
                     <button type="button" class="filter-tab" :class="{ 'is-active': activeFilter === 'all' }" @click="activeFilter = 'all'">Featured</button>
                     <button type="button" class="filter-tab" :class="{ 'is-active': activeFilter === 'dried-apricots' }" @click="activeFilter = 'dried-apricots'">Apricots</button>
                     <button type="button" class="filter-tab" :class="{ 'is-active': activeFilter === 'walnuts' }" @click="activeFilter = 'walnuts'">Walnuts</button>
-                    <button type="button" class="filter-tab" :class="{ 'is-active': activeFilter === 'dried-mulberries' }" @click="activeFilter = 'dried-mulberries'">Mulberries</button>
-                    <button type="button" class="filter-tab" :class="{ 'is-active': activeFilter === 'dried-cherries' }" @click="activeFilter = 'dried-cherries'">Cherries</button>
+                    <button type="button" class="filter-tab" :class="{ 'is-active': activeFilter === 'shilajit-wellness' }" @click="activeFilter = 'shilajit-wellness'">Shilajit</button>
+                    <button type="button" class="filter-tab" :class="{ 'is-active': activeFilter === 'mountain-nuts-seeds' }" @click="activeFilter = 'mountain-nuts-seeds'">Nuts &amp; Seeds</button>
+                    <button type="button" class="filter-tab" :class="{ 'is-active': activeFilter === 'dried-fruits-berries' }" @click="activeFilter = 'dried-fruits-berries'">Figs &amp; Berries</button>
+                    <button type="button" class="filter-tab" :class="{ 'is-active': activeFilter === 'oils-honey-preserves' }" @click="activeFilter = 'oils-honey-preserves'">Oils &amp; Honey</button>
+                    <button type="button" class="filter-tab" :class="{ 'is-active': activeFilter === 'artisan-bars-confections' }" @click="activeFilter = 'artisan-bars-confections'">Kilawo &amp; Bars</button>
                 </div>
             </div>
 

@@ -38,7 +38,16 @@ class StorefrontCommerceTest extends TestCase
             '/collections/walnuts',
             '/collections/dried-mulberries',
             '/collections/dried-cherries',
+            '/collections/shilajit-wellness',
+            '/collections/mountain-nuts-seeds',
+            '/collections/dried-fruits-berries',
+            '/collections/oils-honey-preserves',
+            '/collections/teas-spices-botanicals',
+            '/collections/artisan-bars-confections',
             '/products/whole-sun-dried-halman-apricots',
+            '/products/shilajit-himalayan-golden-30g',
+            '/products/pine-nut-chalghoza-kabuli-vip-1',
+            '/products/white-kilawo-walnut-roll',
             '/gifts',
             '/build-a-box',
             '/journal',
@@ -393,5 +402,26 @@ class StorefrontCommerceTest extends TestCase
         $variant->update(['stock_quantity' => 25]);
         Mail::assertSent(BackInStockMail::class, fn ($m) => $m->hasTo('waitlist@example.com'));
         $this->assertNotNull(StockAlert::where('email', 'waitlist@example.com')->value('notified_at'));
+    }
+
+    public function test_rate_list_catalog_imports_all_98_items_with_exact_40_percent_markup(): void
+    {
+        // 13 core harvests + 1 bespoke gift chest + 98 rate-list items = 112 products
+        $this->assertGreaterThanOrEqual(112, Product::count());
+
+        // Bulk 1kg item: Sr.#1 Apricot Soft (1400 + 40% = 1960; 500g = 980; 250g = 490)
+        $this->assertEquals(490, ProductVariant::where('sku', 'SO-RL01-250')->value('price_pkr'));
+        $this->assertEquals(980, ProductVariant::where('sku', 'SO-RL01-500')->value('price_pkr'));
+        $this->assertEquals(1960, ProductVariant::where('sku', 'SO-RL01-1000')->value('price_pkr'));
+
+        // Exact unit item: Sr.#46 Shilajit 30g (5000 + 40% = 7000)
+        $this->assertEquals(7000, ProductVariant::where('sku', 'SO-RL46-UNIT')->value('price_pkr'));
+
+        // Exact unit item: Sr.#68 Energy Bars Mulberry (190 + 40% = 266)
+        $this->assertEquals(266, ProductVariant::where('sku', 'SO-RL68-UNIT')->value('price_pkr'));
+
+        // Bulk 1kg item: Sr.#97 Pistachio (5200 + 40% = 7280)
+        $this->assertEquals(7280, ProductVariant::where('sku', 'SO-RL97-1000')->value('price_pkr'));
+        $this->assertEquals(1820, ProductVariant::where('sku', 'SO-RL97-250')->value('price_pkr'));
     }
 }

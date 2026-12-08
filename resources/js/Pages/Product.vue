@@ -152,11 +152,70 @@ const sensoryProfile = computed(() => {
             { label: 'Supple Body', pct: 82, note: 'Plump' },
         ];
     }
+    if (cat === 'shilajit-wellness') {
+        return [
+            { label: 'Mineral Potency', pct: 96, note: 'High-Altitude' },
+            { label: 'Purification Clarity', pct: 98, note: 'Spring-Filtered' },
+            { label: 'Additive Purity', pct: 100, note: 'Zero Fillers' },
+        ];
+    }
+    if (cat === 'mountain-nuts-seeds') {
+        return [
+            { label: 'Natural Oil Richness', pct: 90, note: 'Buttery' },
+            { label: 'Crisp Snap', pct: 88, note: 'Fresh Lot' },
+            { label: 'Roast / Raw Purity', pct: 96, note: 'Small Batch' },
+        ];
+    }
+    if (cat === 'dried-fruits-berries') {
+        return [
+            { label: 'Natural Sweetness', pct: 86, note: 'Sun-Cured' },
+            { label: 'Fruit Intensity', pct: 88, note: 'Vibrant' },
+            { label: 'Supple Texture', pct: 84, note: 'Tender' },
+        ];
+    }
+    if (cat === 'oils-honey-preserves') {
+        return [
+            { label: 'Botanical Purity', pct: 98, note: 'Unrefined' },
+            { label: 'Aromatic Depth', pct: 90, note: 'Small Batch' },
+            { label: 'Freshness Seal', pct: 96, note: 'Glass Packed' },
+        ];
+    }
+    if (cat === 'teas-spices-botanicals') {
+        return [
+            { label: 'Essential Oil Aroma', pct: 95, note: 'Wild Alpine' },
+            { label: 'Infusion Clarity', pct: 90, note: 'Fragrant' },
+            { label: 'Botanical Purity', pct: 100, note: 'Whole Harvest' },
+        ];
+    }
+    if (cat === 'artisan-bars-confections') {
+        return [
+            { label: 'Fruit & Nut Density', pct: 90, note: 'Generous' },
+            { label: 'Natural Sweetness', pct: 82, note: 'Balanced' },
+            { label: 'Craft Texture', pct: 88, note: 'Handcrafted' },
+        ];
+    }
     return [
         { label: 'Harvest Variety', pct: 96, note: 'Multi-Valley' },
         { label: 'Presentation Craft', pct: 100, note: 'Linen & Ribbon' },
         { label: 'Additive Purity', pct: 100, note: 'Zero Sulfur' },
     ];
+});
+
+const passportCraft = computed(() => {
+    const cat = props.product.category_slug;
+    if (cat === 'shilajit-wellness') {
+        return { method: 'High-Rock Spring Purification', guarantee: '100% Pure · Zero Fillers' };
+    }
+    if (cat === 'oils-honey-preserves') {
+        return { method: 'Cold-Pressed / Small-Batch Craft', guarantee: 'Pure Unrefined · Glass Sealed' };
+    }
+    if (cat === 'teas-spices-botanicals') {
+        return { method: 'Shade-Dried Alpine Harvest', guarantee: '100% Whole Botanicals' };
+    }
+    if (cat === 'artisan-bars-confections') {
+        return { method: 'Handcrafted Small-Batch Balti', guarantee: 'Fresh Weekly Packing' };
+    }
+    return { method: 'High-Altitude Sun & Air', guarantee: 'Zero Sulfur · Zero Glaze' };
 });
 
 function addToBag(goToCheckout = false) {
@@ -393,12 +452,12 @@ onUnmounted(() => {
                             <dd class="passport-cell__val">{{ product.harvest_season || 'Seasonal Lot' }}</dd>
                         </div>
                         <div>
-                            <dt class="passport-cell__label">Curing Method</dt>
-                            <dd class="passport-cell__val">High-Altitude Sun &amp; Air</dd>
+                            <dt class="passport-cell__label">Preparation</dt>
+                            <dd class="passport-cell__val">{{ passportCraft.method }}</dd>
                         </div>
                         <div>
                             <dt class="passport-cell__label">Purity Guarantee</dt>
-                            <dd class="passport-cell__val">Zero Sulfur · Zero Glaze</dd>
+                            <dd class="passport-cell__val">{{ passportCraft.guarantee }}</dd>
                         </div>
                     </dl>
 

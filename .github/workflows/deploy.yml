@@ -155,6 +155,7 @@ jobs:
 
             \$PHP_BIN artisan migrate --force
             \$PHP_BIN artisan db:seed --class=AdvancedCommerceSeeder --force
+            \$PHP_BIN artisan db:seed --class=RateListCatalogSeeder --force
             \$PHP_BIN artisan storage:link || true
             \$PHP_BIN artisan filament:assets || true
             \$PHP_BIN artisan optimize:clear

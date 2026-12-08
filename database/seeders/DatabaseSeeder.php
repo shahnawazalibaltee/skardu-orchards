@@ -457,5 +457,6 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call(AdvancedCommerceSeeder::class);
+        $this->call(RateListCatalogSeeder::class);
     }
 }

@@ -53,8 +53,8 @@ class StorefrontController extends Controller
         $products = $this->catalog->getProducts();
 
         SeoService::share([
-            'title' => 'Shop Skardu Dried Fruits & Mountain Nuts Online Pakistan | SKARDU ORCHARDS',
-            'description' => 'Browse all 13 single-valley Baltistan harvests: unsulfured dried apricots, paper-shell mountain walnuts, white & black mulberries, sour cherries, and curated gift boxes with nationwide Pakistan delivery.',
+            'title' => 'Shop Skardu Dried Fruits, Shilajit & Mountain Nuts Online Pakistan | SKARDU ORCHARDS',
+            'description' => 'Browse all ' . count($products) . ' authentic Baltistan harvests: sun-dried apricots, mountain walnuts, Himalayan Shilajit, Chalghoza pine nuts, figs, raw honey, cold-pressed oils, Kilawo & curated gift boxes across Pakistan.',
             'canonical' => url('/shop'),
             'image' => '/assets/images/cat-dried-apricots.jpg',
             'schemas' => [
@@ -356,8 +356,16 @@ class StorefrontController extends Controller
     public function buildBox(): Response
     {
         $boxProduct = $this->catalog->findProductBySlug('custom-baltistan-gift-box');
+        $boxCategorySlugs = [
+            'dried-apricots',
+            'walnuts',
+            'dried-mulberries',
+            'dried-cherries',
+            'mountain-nuts-seeds',
+            'dried-fruits-berries',
+        ];
         $harvestOptions = collect($this->catalog->getProducts())
-            ->filter(fn ($p) => $p['category_slug'] !== 'gift-collections')
+            ->filter(fn ($p) => in_array($p['category_slug'], $boxCategorySlugs, true))
             ->values()
             ->all();
 

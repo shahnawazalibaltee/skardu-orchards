@@ -92,7 +92,7 @@ const searchResults = computed(() => {
                 p.category_slug.toLowerCase().includes(q)
             );
         })
-        .slice(0, 4);
+        .slice(0, 6);
 });
 
 const remainingFreeShipping = computed(() => {
@@ -295,7 +295,7 @@ onUnmounted(() => {
                             v-model="searchQuery"
                             type="search"
                             class="search-bar__input"
-                            placeholder="Search apricots, walnuts, mulberries, gifts..."
+                            placeholder="Search apricots, walnuts, shilajit, chalghoza, honey, figs..."
                             autocomplete="off"
                         />
                         <button type="button" class="drawer__close" style="white-space: nowrap; flex-shrink: 0;" @click="searchOpen = false" aria-label="Close search">Close ✕</button>
@@ -393,6 +393,12 @@ onUnmounted(() => {
                             <li><Link href="/collections/walnuts" class="footer-col__link">Mountain Walnuts</Link></li>
                             <li><Link href="/collections/dried-mulberries" class="footer-col__link">Dried Mulberries</Link></li>
                             <li><Link href="/collections/dried-cherries" class="footer-col__link">Dried Cherries</Link></li>
+                            <li><Link href="/collections/shilajit-wellness" class="footer-col__link">Himalayan Shilajit</Link></li>
+                            <li><Link href="/collections/mountain-nuts-seeds" class="footer-col__link">Nuts &amp; Mountain Seeds</Link></li>
+                            <li><Link href="/collections/dried-fruits-berries" class="footer-col__link">Figs, Dates &amp; Berries</Link></li>
+                            <li><Link href="/collections/oils-honey-preserves" class="footer-col__link">Oils, Honey &amp; Jams</Link></li>
+                            <li><Link href="/collections/teas-spices-botanicals" class="footer-col__link">Teas, Saffron &amp; Spices</Link></li>
+                            <li><Link href="/collections/artisan-bars-confections" class="footer-col__link">Kilawo, Bars &amp; Sweets</Link></li>
                             <li><Link href="/gifts" class="footer-col__link">Gift Collections</Link></li>
                             <li><Link href="/build-a-box" class="footer-col__link">Build Your Own Box</Link></li>
                         </ul>
@@ -587,6 +593,12 @@ onUnmounted(() => {
                         <li><Link href="/collections/walnuts" class="mobile-nav-list__link" @click="closeDrawers"><span>Mountain Walnuts</span><span>→</span></Link></li>
                         <li><Link href="/collections/dried-mulberries" class="mobile-nav-list__link" @click="closeDrawers"><span>Dried Mulberries</span><span>→</span></Link></li>
                         <li><Link href="/collections/dried-cherries" class="mobile-nav-list__link" @click="closeDrawers"><span>Dried Cherries</span><span>→</span></Link></li>
+                        <li><Link href="/collections/shilajit-wellness" class="mobile-nav-list__link" @click="closeDrawers"><span>Himalayan Shilajit</span><span>→</span></Link></li>
+                        <li><Link href="/collections/mountain-nuts-seeds" class="mobile-nav-list__link" @click="closeDrawers"><span>Nuts &amp; Mountain Seeds</span><span>→</span></Link></li>
+                        <li><Link href="/collections/dried-fruits-berries" class="mobile-nav-list__link" @click="closeDrawers"><span>Figs, Dates &amp; Berries</span><span>→</span></Link></li>
+                        <li><Link href="/collections/oils-honey-preserves" class="mobile-nav-list__link" @click="closeDrawers"><span>Oils, Honey &amp; Jams</span><span>→</span></Link></li>
+                        <li><Link href="/collections/teas-spices-botanicals" class="mobile-nav-list__link" @click="closeDrawers"><span>Teas, Saffron &amp; Spices</span><span>→</span></Link></li>
+                        <li><Link href="/collections/artisan-bars-confections" class="mobile-nav-list__link" @click="closeDrawers"><span>Kilawo, Bars &amp; Sweets</span><span>→</span></Link></li>
                         <li><Link href="/gifts" class="mobile-nav-list__link" @click="closeDrawers"><span>Gift Collections</span><span>→</span></Link></li>
                         <li><Link href="/build-a-box" class="mobile-nav-list__link" @click="closeDrawers"><span>Build Your Own Gift Box</span><span>→</span></Link></li>
                     </ul>

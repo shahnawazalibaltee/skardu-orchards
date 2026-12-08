@@ -28,6 +28,7 @@ const filteredProducts = computed(() => {
             (p) =>
                 p.name.toLowerCase().includes(q) ||
                 (p.local_name && p.local_name.toLowerCase().includes(q)) ||
+                (p.category_name && p.category_name.toLowerCase().includes(q)) ||
                 p.origin.toLowerCase().includes(q) ||
                 p.tasting_notes.toLowerCase().includes(q)
         );
@@ -47,7 +48,7 @@ function resetFilters() {
 
 <template>
     <Head title="Shop All Harvests">
-        <meta head-key="description" name="description" content="Explore all SKARDU ORCHARDS single-valley harvests: sun-dried Halman & Marghulam apricots, hand-cracked mountain walnuts, white mulberries, sour cherries, and linen gift collections." />
+        <meta head-key="description" name="description" content="Explore all SKARDU ORCHARDS Baltistan harvests: sun-dried apricots, mountain walnuts, Himalayan Shilajit, Chalghoza pine nuts, figs, cold-pressed oils, raw honey, teas, Kilawo & curated linen gift boxes." />
     </Head>
 
     <section class="page-hero">

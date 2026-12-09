@@ -71,11 +71,11 @@ function addToBag() {
         </Link>
 
         <div class="product-card__body">
-            <span class="product-card__origin">{{ product.origin }}</span>
+            <span class="product-card__origin">{{ product.origin || product.category_name || 'Skardu Valley · Baltistan' }}</span>
             <h3 class="product-card__title">
                 <Link :href="`/products/${product.slug}`">{{ product.name }}</Link>
             </h3>
-            <p class="product-card__notes">{{ product.tasting_notes }}</p>
+            <p v-if="product.tasting_notes" class="product-card__notes">{{ product.tasting_notes }}</p>
 
             <div class="product-card__controls">
                 <div class="variant-group" role="group" :aria-label="`Select pack size for ${product.name}`">

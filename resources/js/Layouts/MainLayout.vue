@@ -262,25 +262,27 @@ onUnmounted(() => {
                         </Link>
                     </nav>
 
-                    <button
-                        type="button"
-                        class="header-icon-btn"
-                        :aria-expanded="searchOpen"
-                        aria-controls="search-bar-panel"
-                        aria-label="Search harvests"
-                        @click="toggleSearch"
-                    >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7.5" />
-                            <path d="M20 20L16.65 16.65" />
-                        </svg>
-                        <span class="header-actions__search-label">Search</span>
-                    </button>
+                    <div class="header-utility">
+                        <button
+                            type="button"
+                            class="header-icon-btn"
+                            :aria-expanded="searchOpen"
+                            aria-controls="search-bar-panel"
+                            aria-label="Search harvests"
+                            @click="toggleSearch"
+                        >
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7.5" />
+                                <path d="M20 20L16.65 16.65" />
+                            </svg>
+                            <span class="header-actions__search-label">Search</span>
+                        </button>
 
-                    <button type="button" class="header-icon-btn" @click="openDrawer('cart')" aria-label="Open shopping bag">
-                        <span class="header-actions__bag-label">Bag</span>
-                        <span class="bag-count tabular-nums" :class="{ 'has-items': cart.count > 0, 'is-pulsing': bagPulse }">{{ cart.count }}</span>
-                    </button>
+                        <button type="button" class="header-icon-btn" @click="openDrawer('cart')" aria-label="Open shopping bag">
+                            <span class="header-actions__bag-label">Bag</span>
+                            <span class="bag-count tabular-nums" :class="{ 'has-items': cart.count > 0, 'is-pulsing': bagPulse }">{{ cart.count }}</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 

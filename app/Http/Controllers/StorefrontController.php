@@ -74,9 +74,12 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function category(string $slug): Response
+    public function category(string $slug): Response|RedirectResponse
     {
         $category = $this->catalog->findCategoryBySlug($slug);
+        if (! $category && in_array(strtolower($slug), ['shilajit', 'salajeet', 'himalayan-shilajit'], true)) {
+            return redirect('/collections/shilajit-wellness', 301);
+        }
         abort_if(!$category, 404);
 
         $products = $this->catalog->getProductsByCategory($slug);

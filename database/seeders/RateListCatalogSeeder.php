@@ -118,6 +118,23 @@ class RateListCatalogSeeder extends Seeder
             Category::firstOrCreate(['slug' => $cat['slug']], $cat);
         }
 
+        // Consolidate any legacy/manual duplicate Shilajit category into 'shilajit-wellness' without losing products
+        $canonicalShilajit = Category::where('slug', 'shilajit-wellness')->first();
+        if ($canonicalShilajit) {
+            $duplicateShilajitCategories = Category::query()
+                ->where('id', '!=', $canonicalShilajit->id)
+                ->where(function ($q) {
+                    $q->whereIn('slug', ['shilajit', 'salajeet', 'himalayan-shilajit'])
+                        ->orWhereRaw('LOWER(TRIM(name)) IN (?, ?, ?)', ['shilajit', 'salajeet', 'himalayan shilajit']);
+                })
+                ->get();
+
+            foreach ($duplicateShilajitCategories as $dup) {
+                Product::where('category_id', $dup->id)->update(['category_id' => $canonicalShilajit->id]);
+                $dup->delete();
+            }
+        }
+
         return Category::query()->get()->keyBy('slug')->all();
     }
 

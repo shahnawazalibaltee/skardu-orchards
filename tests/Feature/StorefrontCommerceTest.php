@@ -423,5 +423,42 @@ class StorefrontCommerceTest extends TestCase
         // Bulk 1kg item: Sr.#97 Pistachio (5200 + 40% = 7280)
         $this->assertEquals(7280, ProductVariant::where('sku', 'SO-RL97-1000')->value('price_pkr'));
         $this->assertEquals(1820, ProductVariant::where('sku', 'SO-RL97-250')->value('price_pkr'));
+
+        // Legacy/manual duplicate 'shilajit' category consolidates cleanly into 'shilajit-wellness' without losing products
+        $dupCat = \App\Models\Category::create([
+            'slug' => 'shilajit',
+            'name' => 'Shilajit',
+            'local_name' => 'Salajeet',
+            'harvest_window' => 'Summer',
+            'elevation' => '3,500m',
+            'tagline' => 'Pure Himalayan Shilajit resin.',
+            'editorial_intro' => 'Pure Himalayan Shilajit resin.',
+            'storage_note' => 'Keep sealed.',
+            'image_path' => 'assets/images/prod-shilajit-golden.jpg',
+            'image_alt' => 'Shilajit resin',
+            'is_active' => true,
+            'sort_order' => 0,
+        ]);
+        $customProd = Product::create([
+            'category_id' => $dupCat->id,
+            'slug' => 'custom-admin-shilajit-resin',
+            'name' => 'Custom Admin Shilajit Resin',
+            'origin' => 'Skardu High Rock',
+            'tasting_notes' => 'Mineral resin',
+            'short_description' => 'Admin uploaded Shilajit lot.',
+            'full_description' => 'Admin uploaded Shilajit lot.',
+            'primary_image' => 'assets/images/prod-shilajit-golden.jpg',
+            'is_active' => true,
+            'sort_order' => 0,
+        ]);
+
+        $this->seed(\Database\Seeders\RateListCatalogSeeder::class);
+
+        $this->assertNull(\App\Models\Category::where('slug', 'shilajit')->first());
+        $canonicalId = \App\Models\Category::where('slug', 'shilajit-wellness')->value('id');
+        $this->assertEquals($canonicalId, $customProd->fresh()->category_id);
+
+        // Legacy URL /collections/shilajit 301-redirects to /collections/shilajit-wellness
+        $this->get('/collections/shilajit')->assertRedirect('/collections/shilajit-wellness');
     }
 }

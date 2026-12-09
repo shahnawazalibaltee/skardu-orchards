@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
@@ -13,14 +13,75 @@ const props = defineProps({
     initialQuery: { type: String, default: '' },
 });
 
-const selectedCategory = ref(props.initialCategory || 'all');
+const SHILAJIT_ALIASES = ['shilajit', 'salajeet', 'himalayan-shilajit', 'shilajit-wellness'];
+const PAGE_SIZE = 24;
+
+function normalizeCategorySlug(slug) {
+    if (!slug || slug === 'all') return 'all';
+    const hasWellness = props.categories.some((c) => c.slug === 'shilajit-wellness');
+    if (hasWellness && SHILAJIT_ALIASES.includes(slug.toLowerCase())) {
+        return 'shilajit-wellness';
+    }
+    return slug;
+}
+
+const selectedCategory = ref(normalizeCategorySlug(props.initialCategory));
 const query = ref(props.initialQuery || '');
 const sortBy = ref('featured');
+const gridCols = ref(3);
+const visibleCount = ref(PAGE_SIZE);
+
+function matchesCategory(productSlug, filterSlug) {
+    if (filterSlug === 'all') return true;
+    if (filterSlug === 'shilajit-wellness' && SHILAJIT_ALIASES.includes((productSlug || '').toLowerCase())) {
+        return true;
+    }
+    return productSlug === filterSlug;
+}
+
+const categoryCounts = computed(() => {
+    const counts = {};
+    for (const p of props.products) {
+        const key = SHILAJIT_ALIASES.includes((p.category_slug || '').toLowerCase()) &&
+            props.categories.some((c) => c.slug === 'shilajit-wellness')
+            ? 'shilajit-wellness'
+            : p.category_slug;
+        counts[key] = (counts[key] || 0) + 1;
+    }
+    return counts;
+});
+
+const displayCategories = computed(() => {
+    const hasWellness = props.categories.some((c) => c.slug === 'shilajit-wellness');
+    const seenNames = new Set();
+
+    return props.categories
+        .filter((cat) => {
+            if (hasWellness && cat.slug !== 'shilajit-wellness' && SHILAJIT_ALIASES.includes((cat.slug || '').toLowerCase())) {
+                return false;
+            }
+            const normName = (cat.name || '').trim().toLowerCase();
+            if (seenNames.has(normName)) return false;
+            const count = categoryCounts.value[cat.slug] || 0;
+            if (count === 0 && selectedCategory.value !== cat.slug) return false;
+            seenNames.add(normName);
+            return true;
+        })
+        .map((cat) => ({
+            ...cat,
+            liveCount: categoryCounts.value[cat.slug] || 0,
+        }));
+});
+
+const activeCategoryObj = computed(() => {
+    if (selectedCategory.value === 'all') return null;
+    return displayCategories.value.find((c) => c.slug === selectedCategory.value) || null;
+});
 
 const filteredProducts = computed(() => {
     let list = props.products.slice();
     if (selectedCategory.value !== 'all') {
-        list = list.filter((p) => p.category_slug === selectedCategory.value);
+        list = list.filter((p) => matchesCategory(p.category_slug, selectedCategory.value));
     }
     const q = query.value.trim().toLowerCase();
     if (q) {
@@ -29,8 +90,8 @@ const filteredProducts = computed(() => {
                 p.name.toLowerCase().includes(q) ||
                 (p.local_name && p.local_name.toLowerCase().includes(q)) ||
                 (p.category_name && p.category_name.toLowerCase().includes(q)) ||
-                p.origin.toLowerCase().includes(q) ||
-                p.tasting_notes.toLowerCase().includes(q)
+                (p.origin && p.origin.toLowerCase().includes(q)) ||
+                (p.tasting_notes && p.tasting_notes.toLowerCase().includes(q))
         );
     }
     if (sortBy.value === 'price-asc') list.sort((a, b) => a.starting_price - b.starting_price);
@@ -39,10 +100,31 @@ const filteredProducts = computed(() => {
     return list;
 });
 
+const visibleProducts = computed(() => filteredProducts.value.slice(0, visibleCount.value));
+const hasMore = computed(() => visibleCount.value < filteredProducts.value.length);
+const remainingCount = computed(() => Math.max(0, filteredProducts.value.length - visibleCount.value));
+
+watch([selectedCategory, query, sortBy], () => {
+    visibleCount.value = PAGE_SIZE;
+});
+
+function selectCategory(slug) {
+    selectedCategory.value = slug;
+}
+
+function showMore() {
+    visibleCount.value = Math.min(filteredProducts.value.length, visibleCount.value + PAGE_SIZE);
+}
+
+function showAll() {
+    visibleCount.value = filteredProducts.value.length;
+}
+
 function resetFilters() {
     selectedCategory.value = 'all';
     query.value = '';
     sortBy.value = 'featured';
+    visibleCount.value = PAGE_SIZE;
 }
 </script>
 
@@ -51,67 +133,259 @@ function resetFilters() {
         <meta head-key="description" name="description" content="Explore all SKARDU ORCHARDS Baltistan harvests: sun-dried apricots, mountain walnuts, Himalayan Shilajit, Chalghoza pine nuts, figs, cold-pressed oils, raw honey, teas, Kilawo & curated linen gift boxes." />
     </Head>
 
-    <section class="page-hero">
+    <section class="page-hero page-hero--shop">
         <div class="container">
-            <nav class="breadcrumb" aria-label="Breadcrumb">
+            <nav class="breadcrumb breadcrumb--compact" aria-label="Breadcrumb">
                 <Link href="/">Home</Link><span>/</span><span>Shop All Harvests</span>
             </nav>
-            <div class="page-hero__grid">
+
+            <div class="shop-hero__grid">
                 <div>
                     <span class="eyebrow"><span class="eyebrow__dot"></span><span>Current Seasonal Archive · Skardu Valley</span></span>
-                    <h1 class="page-hero__title">The Complete <em>Harvest</em> Ledger</h1>
+                    <h1 class="shop-hero__title">The Complete <em>Harvest</em> Ledger</h1>
                 </div>
-                <p class="page-hero__lead">
-                    Every lot below is sourced directly from partner family orchards across Skardu, Shigar, Kharmang, Kachura, Satpara, and Khaplu—naturally sun-dried without sulfur, refined sugar, or glazing oils.
-                </p>
+
+                <div class="shop-hero__aside">
+                    <p class="shop-hero__lead">
+                        Sourced directly from partner family orchards across Skardu, Shigar, Kharmang, Kachura, Satpara, and Khaplu—naturally sun-dried without sulfur, refined sugar, or glazing oils.
+                    </p>
+                    <div class="shop-hero__pills" aria-label="Catalog standards">
+                        <span class="shop-hero__pill tabular-nums">{{ products.length }} Harvest Lots</span>
+                        <span class="shop-hero__sep" aria-hidden="true">·</span>
+                        <span class="shop-hero__pill tabular-nums">{{ displayCategories.length }} Collections</span>
+                        <span class="shop-hero__sep" aria-hidden="true">·</span>
+                        <span class="shop-hero__pill">Zero Sulfur or Glaze</span>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 
-    <section class="editorial-band">
+    <section class="shop-catalog-section">
         <div class="container">
-            <div class="shop-toolbar">
-                <div class="featured-filters" role="group" aria-label="Filter by harvest category">
-                    <button type="button" class="filter-tab" :class="{ 'is-active': selectedCategory === 'all' }" @click="selectedCategory = 'all'">All Harvests</button>
-                    <button
-                        v-for="cat in categories"
-                        :key="cat.id"
-                        type="button"
-                        class="filter-tab"
-                        :class="{ 'is-active': selectedCategory === cat.slug }"
-                        @click="selectedCategory = cat.slug"
+            <!-- Mobile / Tablet Single-Row Scrollable Collection Ribbon -->
+            <div class="shop-mobile-pills" role="group" aria-label="Filter by harvest collection">
+                <button
+                    type="button"
+                    class="shop-pill"
+                    :class="{ 'is-active': selectedCategory === 'all' }"
+                    @click="selectCategory('all')"
+                >
+                    <span>All Harvests</span>
+                    <span class="shop-pill__count tabular-nums">{{ products.length }}</span>
+                </button>
+                <button
+                    v-for="cat in displayCategories"
+                    :key="cat.id"
+                    type="button"
+                    class="shop-pill"
+                    :class="{ 'is-active': selectedCategory === cat.slug }"
+                    @click="selectCategory(cat.slug)"
+                >
+                    <span>{{ cat.name }}</span>
+                    <span class="shop-pill__count tabular-nums">{{ cat.liveCount }}</span>
+                </button>
+            </div>
+
+            <div class="shop-boutique-layout">
+                <!-- Desktop Sticky Left Collection Ledger -->
+                <aside class="shop-sidebar" aria-label="Harvest collections">
+                    <div class="shop-sidebar__sticky">
+                        <div class="shop-sidebar__head">
+                            <span class="shop-sidebar__heading">Collections</span>
+                            <button
+                                v-if="selectedCategory !== 'all' || query"
+                                type="button"
+                                class="shop-sidebar__reset"
+                                @click="resetFilters"
+                            >
+                                Reset
+                            </button>
+                        </div>
+
+                        <nav class="shop-collection-list" aria-label="Filter catalog by category">
+                            <button
+                                type="button"
+                                class="shop-collection-btn"
+                                :class="{ 'is-active': selectedCategory === 'all' }"
+                                @click="selectCategory('all')"
+                            >
+                                <span class="shop-collection-btn__name">All Harvests</span>
+                                <span class="shop-collection-btn__count tabular-nums">{{ products.length }}</span>
+                            </button>
+
+                            <button
+                                v-for="cat in displayCategories"
+                                :key="cat.id"
+                                type="button"
+                                class="shop-collection-btn"
+                                :class="{ 'is-active': selectedCategory === cat.slug }"
+                                @click="selectCategory(cat.slug)"
+                            >
+                                <span class="shop-collection-btn__name">{{ cat.name }}</span>
+                                <span class="shop-collection-btn__count tabular-nums">{{ cat.liveCount }}</span>
+                            </button>
+                        </nav>
+
+                        <div class="shop-atelier-card">
+                            <span class="shop-atelier-card__eyebrow">Bespoke Gifting</span>
+                            <p class="shop-atelier-card__title">Compose Your Own Linen Harvest Box</p>
+                            <p class="shop-atelier-card__copy">Select 4 or 6 Baltistan lots with a printed ribbon gift card.</p>
+                            <Link href="/build-a-box" class="shop-atelier-card__link">Open Gift Atelier →</Link>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Main Product Column -->
+                <div class="shop-main">
+                    <!-- Single-Row Unified Command Bar -->
+                    <div class="shop-command-bar">
+                        <div class="shop-search-box">
+                            <svg class="shop-search-box__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7.5" />
+                                <path d="M20 20L16.65 16.65" />
+                            </svg>
+                            <label for="shop-search-input" class="sr-only">Filter harvests by keyword</label>
+                            <input
+                                id="shop-search-input"
+                                v-model="query"
+                                type="search"
+                                class="shop-search-box__input"
+                                placeholder="Search variety, Balti name, or valley..."
+                            />
+                            <button
+                                v-if="query"
+                                type="button"
+                                class="shop-search-box__clear"
+                                aria-label="Clear search"
+                                @click="query = ''"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div class="shop-command-bar__right">
+                            <span class="shop-result-summary tabular-nums">
+                                <template v-if="filteredProducts.length > visibleProducts.length">
+                                    Showing {{ visibleProducts.length }} of {{ filteredProducts.length }} lots
+                                </template>
+                                <template v-else>
+                                    {{ filteredProducts.length }} {{ filteredProducts.length === 1 ? 'harvest lot' : 'harvest lots' }}
+                                </template>
+                            </span>
+
+                            <div class="shop-density-toggle" role="group" aria-label="Grid column density">
+                                <button
+                                    type="button"
+                                    class="shop-density-btn"
+                                    :class="{ 'is-active': gridCols === 3 }"
+                                    title="3-column gallery view"
+                                    aria-label="3 columns"
+                                    @click="gridCols = 3"
+                                >
+                                    <svg width="14" height="14" viewBox="0 0 15 14" fill="currentColor" aria-hidden="true">
+                                        <rect x="0" y="1" width="3.8" height="12" />
+                                        <rect x="5.6" y="1" width="3.8" height="12" />
+                                        <rect x="11.2" y="1" width="3.8" height="12" />
+                                    </svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="shop-density-btn"
+                                    :class="{ 'is-active': gridCols === 4 }"
+                                    title="4-column compact view"
+                                    aria-label="4 columns"
+                                    @click="gridCols = 4"
+                                >
+                                    <svg width="15" height="14" viewBox="0 0 17 14" fill="currentColor" aria-hidden="true">
+                                        <rect x="0" y="1" width="3.1" height="12" />
+                                        <rect x="4.6" y="1" width="3.1" height="12" />
+                                        <rect x="9.2" y="1" width="3.1" height="12" />
+                                        <rect x="13.8" y="1" width="3.1" height="12" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <label for="shop-sort-select" class="sr-only">Sort harvests</label>
+                            <select id="shop-sort-select" v-model="sortBy" class="shop-select">
+                                <option value="featured">Sort: Curated Order</option>
+                                <option value="price-asc">Price: Low to High</option>
+                                <option value="price-desc">Price: High to Low</option>
+                                <option value="name">Alphabetical (A–Z)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Active Collection / Search Context Strip -->
+                    <div v-if="activeCategoryObj || query" class="shop-active-context">
+                        <div class="shop-active-chips">
+                            <button
+                                v-if="activeCategoryObj"
+                                type="button"
+                                class="shop-active-chip"
+                                @click="selectedCategory = 'all'"
+                            >
+                                <span>{{ activeCategoryObj.name }}</span>
+                                <span aria-hidden="true">✕</span>
+                            </button>
+                            <button
+                                v-if="query"
+                                type="button"
+                                class="shop-active-chip"
+                                @click="query = ''"
+                            >
+                                <span>“{{ query }}”</span>
+                                <span aria-hidden="true">✕</span>
+                            </button>
+                        </div>
+
+                        <Link
+                            v-if="activeCategoryObj && !query"
+                            :href="activeCategoryObj.slug === 'gift-collections' ? '/gifts' : `/collections/${activeCategoryObj.slug}`"
+                            class="shop-collection-story-link"
+                        >
+                            Read {{ activeCategoryObj.name }} Monograph →
+                        </Link>
+                    </div>
+
+                    <!-- Product Grid -->
+                    <div
+                        v-if="visibleProducts.length"
+                        class="shop-grid-3"
+                        :class="{ 'shop-grid--4': gridCols === 4 }"
+                        aria-live="polite"
                     >
-                        {{ cat.name }}
-                    </button>
+                        <ProductCard v-for="product in visibleProducts" :key="product.id" :product="product" />
+                    </div>
+
+                    <!-- Empty State -->
+                    <div v-else class="shop-empty-state">
+                        <h2 class="shop-empty-state__title">No harvests match your selection.</h2>
+                        <p class="shop-empty-state__copy">Try clearing your search keyword or exploring all Baltistan collections.</p>
+                        <button type="button" class="btn btn--outline" @click="resetFilters">Reset All Filters</button>
+                    </div>
+
+                    <!-- Progressive Pagination Footer -->
+                    <div v-if="hasMore" class="shop-pagination">
+                        <p class="shop-pagination__meta tabular-nums">
+                            Viewing {{ visibleProducts.length }} of {{ filteredProducts.length }} Baltistan harvest lots
+                        </p>
+                        <div class="shop-pagination__bar" aria-hidden="true">
+                            <span
+                                class="shop-pagination__fill"
+                                :style="{ width: `${Math.round((visibleProducts.length / filteredProducts.length) * 100)}%` }"
+                            ></span>
+                        </div>
+                        <div class="shop-pagination__actions">
+                            <button type="button" class="btn btn--outline" @click="showMore">
+                                Show {{ Math.min(PAGE_SIZE, remainingCount) }} More Harvests
+                            </button>
+                            <button v-if="remainingCount > PAGE_SIZE" type="button" class="shop-pagination__all" @click="showAll">
+                                View All {{ filteredProducts.length }} Lots
+                            </button>
+                        </div>
+                    </div>
                 </div>
-
-                <div class="shop-controls">
-                    <label for="shop-search-input" class="sr-only">Filter harvests by keyword</label>
-                    <input id="shop-search-input" v-model="query" type="search" class="shop-search-inline" placeholder="Search variety or valley..." />
-
-                    <label for="shop-sort-select" class="sr-only">Sort harvests</label>
-                    <select id="shop-sort-select" v-model="sortBy" class="shop-select">
-                        <option value="featured">Sort: Curated Order</option>
-                        <option value="price-asc">Price: Low to High</option>
-                        <option value="price-desc">Price: High to Low</option>
-                        <option value="name">Alphabetical (A–Z)</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="shop-meta-bar">
-                <span>Showing {{ filteredProducts.length }} {{ filteredProducts.length === 1 ? 'harvest lot' : 'harvest lots' }}</span>
-                <span>Live Inventory · Nationwide Pakistan Delivery</span>
-            </div>
-
-            <div v-if="filteredProducts.length" class="shop-grid-3" aria-live="polite">
-                <ProductCard v-for="product in filteredProducts" :key="product.id" :product="product" />
-            </div>
-
-            <div v-else style="padding: 3rem 0; text-align: center;">
-                <h2 style="font-family: var(--font-serif); font-size: 1.65rem;">No harvests match your selection.</h2>
-                <p style="color: var(--color-charcoal-secondary); margin: 0.65rem 0 1.5rem;">Try clearing your search or exploring all Baltistan categories.</p>
-                <button type="button" class="btn btn--outline" @click="resetFilters">Reset Filters</button>
             </div>
         </div>
     </section>

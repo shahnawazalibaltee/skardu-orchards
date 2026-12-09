@@ -18,7 +18,7 @@ defineProps({
     </Head>
 
     <nav class="category-nav-strip" aria-label="Switch harvest category">
-        <div class="container" style="display: flex; flex-wrap: wrap; gap: 0.75rem 2rem;">
+        <div class="container category-nav-strip__inner">
             <Link
                 v-for="cat in categories"
                 :key="cat.id"
@@ -28,7 +28,7 @@ defineProps({
             >
                 {{ cat.name }}
             </Link>
-            <Link href="/shop" class="category-nav-strip__link" style="margin-left: auto;">View All Lots →</Link>
+            <Link href="/shop" class="category-nav-strip__link category-nav-strip__link--all">View All Lots →</Link>
         </div>
     </nav>
 

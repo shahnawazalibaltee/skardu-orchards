@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { formatPKR } from '../composables/useCurrency';
+import { getVariantSavings } from '../composables/usePricing';
 
 const props = defineProps({
     product: {
@@ -16,6 +17,7 @@ const justAdded = ref(false);
 let addedTimer = null;
 
 const activeVariant = computed(() => props.product.variants[selectedIndex.value] || props.product.variants[0]);
+const activeSavings = computed(() => getVariantSavings(activeVariant.value, props.product.variants));
 
 const hoverImage = computed(() => {
     const gallery = props.product.gallery || [];
@@ -68,6 +70,7 @@ function addToBag() {
                 aria-hidden="true"
             />
             <span v-if="product.badge" class="product-card__tag">{{ product.badge }}</span>
+            <span v-if="activeSavings" class="product-card__saving-pill tabular-nums">{{ activeSavings.label }}</span>
         </Link>
 
         <div class="product-card__body">

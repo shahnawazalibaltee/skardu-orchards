@@ -25,11 +25,35 @@ class StorefrontController extends Controller
         $featured = $this->catalog->getFeaturedProducts();
         $giftBox = $this->catalog->findProductBySlug('the-baltistan-harvest-box');
 
+        $homeTabSlugs = [
+            'dried-apricots',
+            'walnuts',
+            'shilajit-wellness',
+            'mountain-nuts-seeds',
+            'dried-fruits-berries',
+            'oils-honey-preserves',
+            'artisan-bars-confections',
+        ];
+        $tabBuckets = [];
+        $homeShelfProducts = [];
+        foreach ($products as $p) {
+            $slug = $p['category_slug'] ?? '';
+            if (! in_array($slug, $homeTabSlugs, true)) {
+                continue;
+            }
+            $tabBuckets[$slug] = ($tabBuckets[$slug] ?? 0) + 1;
+            if ($tabBuckets[$slug] <= 8) {
+                $homeShelfProducts[] = $this->toCardProduct($p);
+            }
+        }
+
         SeoService::share([
-            'title' => 'SKARDU ORCHARDS — Organic Dried Fruits & Mountain Walnuts from Baltistan',
-            'description' => 'Buy naturally sun-dried unsulfured Halman apricots, hand-cracked Skardu mountain walnuts, Baltistan white mulberries, sour cherries & linen gift boxes directly from Gilgit-Baltistan, Pakistan.',
+            'title' => 'SKARDU ORCHARDS — Organic Dried Fruits, Shilajit & Mountain Walnuts from Baltistan',
+            'description' => 'Buy naturally sun-dried unsulfured Halman apricots, Himalayan Shilajit, Chalghoza pine nuts, hand-cracked Skardu mountain walnuts, mulberries & linen gift boxes directly from Gilgit-Baltistan, Pakistan.',
             'canonical' => url('/'),
             'image' => '/assets/images/hero-orchard-table.jpg',
+            'preload_image' => '/assets/images/hero-orchard-table.jpg',
+            'noscript_heading' => 'SKARDU ORCHARDS — Grown in Glacial Valleys. Sun-Dried at Altitude.',
             'schemas' => [
                 SeoService::collectionSchema(
                     'SKARDU ORCHARDS Featured Harvests',
@@ -42,9 +66,10 @@ class StorefrontController extends Controller
 
         return Inertia::render('Home', [
             'categories' => $categories,
-            'featuredProducts' => $featured,
-            'allProducts' => $products,
-            'giftBox' => $giftBox,
+            'featuredProducts' => array_map([$this, 'toCardProduct'], array_slice($featured, 0, 8)),
+            'allProducts' => $homeShelfProducts,
+            'totalProductsCount' => count($products),
+            'giftBox' => $giftBox ? $this->toCardProduct($giftBox) : null,
         ]);
     }
 
@@ -68,10 +93,36 @@ class StorefrontController extends Controller
 
         return Inertia::render('Shop', [
             'categories' => $this->catalog->getCategories(),
-            'products' => $products,
+            'products' => array_map([$this, 'toCardProduct'], $products),
             'initialCategory' => (string) $request->query('cat', 'all'),
             'initialQuery' => (string) $request->query('q', ''),
+            'initialSort' => (string) $request->query('sort', 'featured'),
+            'initialQuick' => (string) $request->query('quick', ''),
         ]);
+    }
+
+    /**
+     * Slim product payload for Home and Shop listing grids (cuts Inertia JSON payload ~70%).
+     */
+    private function toCardProduct(array $p): array
+    {
+        return [
+            'id' => $p['id'],
+            'slug' => $p['slug'],
+            'category_slug' => $p['category_slug'],
+            'category_name' => $p['category_name'],
+            'name' => $p['name'],
+            'local_name' => $p['local_name'],
+            'origin' => $p['origin'],
+            'tasting_notes' => $p['tasting_notes'],
+            'badge' => $p['badge'],
+            'image' => $p['image'],
+            'gallery' => array_slice($p['gallery'] ?? [], 0, 2),
+            'alt' => $p['alt'],
+            'is_featured' => $p['is_featured'],
+            'starting_price' => $p['starting_price'],
+            'variants' => $p['variants'],
+        ];
     }
 
     public function category(string $slug): Response|RedirectResponse
@@ -83,7 +134,8 @@ class StorefrontController extends Controller
         abort_if(!$category, 404);
 
         $products = $this->catalog->getProductsByCategory($slug);
-        $title = $category['meta_title'] ?: "{$category['name']} ({$category['local_name']}) from Skardu, Baltistan | SKARDU ORCHARDS";
+        $faqs = $this->categoryFaqs($category);
+        $title = $category['meta_title'] ?: "Buy {$category['name']} ({$category['local_name']}) Online in Pakistan | SKARDU ORCHARDS";
         $description = $category['meta_description'] ?: "{$category['tagline']} Harvested at {$category['elevation']} ({$category['harvest_window']}). Delivered fresh across Pakistan.";
 
         SeoService::share([
@@ -91,7 +143,9 @@ class StorefrontController extends Controller
             'description' => $description,
             'canonical' => url("/collections/{$category['slug']}"),
             'image' => $category['image'],
+            'preload_image' => $category['image'],
             'image_alt' => $category['alt'],
+            'noscript_heading' => "{$category['name']} — {$category['local_name']}",
             'schemas' => [
                 SeoService::breadcrumbSchema([
                     ['name' => 'Home', 'url' => '/'],
@@ -99,13 +153,15 @@ class StorefrontController extends Controller
                     ['name' => $category['name'], 'url' => "/collections/{$category['slug']}"],
                 ]),
                 SeoService::collectionSchema($category['name'], $description, "/collections/{$category['slug']}", $products),
+                SeoService::faqSchema($faqs),
             ],
         ]);
 
         return Inertia::render('Category', [
             'category' => $category,
             'categories' => $this->catalog->getCategories(),
-            'products' => $products,
+            'products' => array_map([$this, 'toCardProduct'], $products),
+            'faqs' => $faqs,
         ]);
     }
 
@@ -123,7 +179,9 @@ class StorefrontController extends Controller
             'canonical' => url("/products/{$product['slug']}"),
             'type' => 'product',
             'image' => $product['image'],
+            'preload_image' => $product['image'],
             'image_alt' => $product['alt'],
+            'noscript_heading' => $product['name'],
             'price_amount' => $product['starting_price'],
             'price_currency' => 'PKR',
             'schemas' => [
@@ -559,6 +617,121 @@ class StorefrontController extends Controller
         return back()->with('success', 'You are on the harvest waitlist. We will email you immediately when this pack size is restocked.');
     }
 
+    /**
+     * Collection-specific high-intent FAQs rendered on /collections/{slug}
+     * and emitted as Google FAQPage JSON-LD rich results.
+     */
+    private function categoryFaqs(array $category): array
+    {
+        $slug = $category['slug'] ?? '';
+
+        $map = [
+            'shilajit-wellness' => [
+                [
+                    'q' => 'What is the difference between Himalayan Golden Shilajit and sun-cured Aftabi Shilajit?',
+                    'a' => 'Aftabi Shilajit is slowly sun-dried in open high-altitude Baltistan air over several weeks, preserving traditional earthy aromatics, while Himalayan Golden Shilajit is refined from high-elevation Karakoram mineral veins for ultra-smooth resin clarity and potency.',
+                ],
+                [
+                    'q' => 'How can I verify that SKARDU ORCHARDS Shilajit is 100% pure at home?',
+                    'a' => 'Dissolve a pea-sized portion in lukewarm water or milk: genuine purified Shilajit dissolves completely into a clean amber-brown infusion with zero sandy sediment. It also softens between warm fingers and turns firm when chilled.',
+                ],
+                [
+                    'q' => 'How is Shilajit packed and delivered across Pakistan?',
+                    'a' => 'Every jar of resin, drops, capsules, or gummies is sealed in protective packaging and dispatched via insured courier (3–5 working days to Islamabad, Lahore, Karachi & nationwide) with Cash on Delivery and Bank Transfer / IBFT.',
+                ],
+            ],
+            'dried-apricots' => [
+                [
+                    'q' => 'Why are authentic Skardu Halman & Marghulam apricots golden-amber instead of bright orange?',
+                    'a' => 'Bright orange commercial apricots are gassed with sulfur dioxide. Our Baltistan apricots are cured purely in high-altitude Skardu sunlight with zero sulfur, sugar, or oil glazes—resulting in deep honey-amber and russet tones.',
+                ],
+                [
+                    'q' => 'Which Baltistan dried apricot variety is sweetest?',
+                    'a' => 'Halman Khubani is prized across Gilgit-Baltistan for its dense honeyed sweetness and tender chew, while Marghulam halves offer bright orchard aromatics with a balanced sweet-tart finish.',
+                ],
+                [
+                    'q' => 'How should unsulfured dried apricots be stored in Pakistan’s summer heat?',
+                    'a' => 'Keep sealed in a cool dry pantry during winter, and refrigerate in an airtight jar during humid summer or monsoon months in Karachi, Lahore, and Islamabad to preserve natural softness.',
+                ],
+            ],
+            'walnuts' => [
+                [
+                    'q' => 'What makes Skardu paper-shell (Kaghazi) walnuts sweeter than regular walnuts?',
+                    'a' => 'Grown above 2,400m in Khaplu, Kharmang, and Skardu with glacial snowmelt and cool alpine nights, Baltistan paper-shell walnuts yield pale amber halves rich in natural sweet oils without bitter tannin bite.',
+                ],
+                [
+                    'q' => 'Are SKARDU ORCHARDS walnut kernels hand-cracked fresh?',
+                    'a' => 'Yes. Whole walnuts are stored naturally in their shells and hand-cracked in small lots shortly before dispatch so delicate omega oils remain crisp and sweet.',
+                ],
+                [
+                    'q' => 'Do you offer both whole in-shell walnuts and cracked walnut halves?',
+                    'a' => 'Yes, our collection spans thin-shelled Kaghazi whole walnuts as well as hand-graded pale halves in 250g, 500g, and 1kg protective packs.',
+                ],
+            ],
+            'mountain-nuts-seeds' => [
+                [
+                    'q' => 'Are your Kabuli & local Chalghoza pine nuts from the current harvest season?',
+                    'a' => 'Yes. Every lot of Kabuli VIP Chalghoza, peeled pine nut kernels, Baltistan almonds (Badam Giri), pistachios, cashews, macadamia, and pecans is hand-graded in small seasonal batches for clean crunch.',
+                ],
+                [
+                    'q' => 'What pack weights can I order for Chalghoza, almonds, and mountain seeds?',
+                    'a' => 'Most mountain nuts and seeds are available in 250g, 500g, and 1kg aroma-sealed pouches, with complimentary Pakistan courier delivery on orders over PKR 6,000.',
+                ],
+                [
+                    'q' => 'How do I keep shelled almonds, pine nuts, and pistachios crisp?',
+                    'a' => 'Store shelled nuts and kernels airtight away from direct warmth; refrigeration during warm months locks in crunch and prevents natural nut oils from going rancid.',
+                ],
+            ],
+            'oils-honey-preserves' => [
+                [
+                    'q' => 'Are SKARDU ORCHARDS apricot kernel, walnut, and sea buckthorn oils cold-pressed?',
+                    'a' => 'Yes. Our Baltistan kernel and berry oils are mechanically cold-pressed in small batches without heat refining or hexane solvents to retain natural aroma and nutrients.',
+                ],
+                [
+                    'q' => 'Why does pure raw Himalayan mountain honey sometimes crystallize in winter?',
+                    'a' => 'Natural crystallization is a sign of authentic, unheated raw honey rich in mountain pollen. Simply place the sealed glass jar in warm (not boiling) water to return it to smooth liquid form.',
+                ],
+                [
+                    'q' => 'How are glass oil and honey bottles protected during nationwide courier shipping?',
+                    'a' => 'Each bottle is double-cushioned and sealed inside rigid dispatch boxes for safe nationwide delivery across Pakistan.',
+                ],
+            ],
+            'teas-spices-botanicals' => [
+                [
+                    'q' => 'What is wild Tumburuk mountain tea from Baltistan?',
+                    'a' => 'Tumburuk (wild Himalayan mountain thyme) grows naturally along high rocky slopes of Skardu and Baltistan, prized for its soothing herbal aroma and warming post-meal infusion.',
+                ],
+                [
+                    'q' => 'How do I identify pure saffron (Zafran) threads?',
+                    'a' => 'Steep 3–4 threads in warm water or milk: genuine saffron releases a luminous golden hue slowly over 10–15 minutes while the threads keep their crimson colour.',
+                ],
+                [
+                    'q' => 'Are your mountain black cumin (Kala Zeera) and herbs whole or powdered?',
+                    'a' => 'We pack whole shade-dried botanicals, wild mountain black cumin, lavender, and green cardamom so essential oils remain locked in until brewing or cooking.',
+                ],
+            ],
+        ];
+
+        if (isset($map[$slug])) {
+            return $map[$slug];
+        }
+
+        return [
+            [
+                'q' => "Where are SKARDU ORCHARDS {$category['name']} sourced?",
+                'a' => "Our {$category['name']} ({$category['local_name']}) are sourced directly from partner orchard families and small-batch producers across Skardu and Baltistan ({$category['elevation']}).",
+            ],
+            [
+                'q' => "How should I store {$category['name']} for maximum freshness?",
+                'a' => $category['storage_note'] ?: 'Keep sealed in a cool, dry cupboard away from humidity and direct sunlight.',
+            ],
+            [
+                'q' => 'How fast is delivery across Pakistan and is Cash on Delivery available?',
+                'a' => 'Orders arrive in 2–4 working days in Gilgit-Baltistan, 3–5 working days in Islamabad, Lahore & Karachi, and 4–7 days nationwide. Both Cash on Delivery (COD) and Bank Transfer / IBFT are supported, with free delivery over PKR 6,000.',
+            ],
+        ];
+    }
+
     public function sitemap()
     {
         $categories = $this->catalog->getCategories();
@@ -570,6 +743,7 @@ class StorefrontController extends Controller
 
         return response()
             ->view('sitemap', compact('categories', 'products', 'journalPosts'))
-            ->header('Content-Type', 'application/xml; charset=utf-8');
+            ->header('Content-Type', 'application/xml; charset=utf-8')
+            ->header('Cache-Control', 'public, max-age=3600');
     }
 }

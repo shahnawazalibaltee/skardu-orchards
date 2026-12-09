@@ -4,6 +4,8 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
 import { formatPKR } from '../composables/useCurrency';
+import { buildWhatsAppUrl } from '../composables/useWhatsApp';
+import { getVariantSavings } from '../composables/usePricing';
 
 defineOptions({ layout: MainLayout });
 
@@ -63,13 +65,17 @@ function onSwipeScroll() {
 }
 
 const activeVariant = computed(() => props.product.variants[selectedIndex.value] || props.product.variants[0]);
+const activeSavings = computed(() => getVariantSavings(activeVariant.value, props.product.variants));
 const lineTotal = computed(() => (activeVariant.value?.price || 0) * qty.value);
 
+function variantSavingBadge(variant) {
+    return getVariantSavings(variant, props.product.variants);
+}
+
 const whatsappInquiryUrl = computed(() => {
-    const digits = (site.value.whatsappNumber || '').replace(/\D+/g, '');
-    if (!digits) return null;
-    const text = `Assalam-o-Alaikum, I have a question about ${props.product.name} (${activeVariant.value?.weight || 'Harvest Lot'}).`;
-    return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+    const number = site.value.whatsapp || site.value.whatsappNumber || site.value.phone;
+    const text = `Assalam-o-Alaikum, I would like to inquire or order ${props.product.name} (${activeVariant.value?.weight || 'Harvest Lot'} — ${formatPKR(activeVariant.value?.price)}).`;
+    return buildWhatsAppUrl(number, text);
 });
 
 /* Back-in-Stock Waitlist Form */
@@ -218,6 +224,63 @@ const passportCraft = computed(() => {
     return { method: 'High-Altitude Sun & Air', guarantee: 'Zero Sulfur · Zero Glaze' };
 });
 
+const purityGuide = computed(() => {
+    const cat = props.product.category_slug;
+    if (cat === 'shilajit-wellness' || cat === 'shilajit') {
+        return {
+            title: 'Authenticity & Home Purity Verification',
+            intro: 'Genuine high-altitude Karakoram Shilajit exhibits natural mineral traits you can verify at home:',
+            checks: [
+                {
+                    label: 'Warm Water Dissolution',
+                    detail: 'Stir a pea-sized portion into lukewarm water or warm milk — authentic purified Shilajit dissolves cleanly into a golden-brown amber infusion with zero gritty sand or insoluble residue.',
+                },
+                {
+                    label: 'Temperature & Pliability',
+                    detail: 'True mineral resin softens smoothly between warm fingertips and firms up to a crisp, glass-like texture when chilled.',
+                },
+                {
+                    label: 'Pure Mineral Composition',
+                    detail: 'Spring-water filtered in small batches across Baltistan without heavy-metal fillers, synthetic fragrances, or corn-syrup extenders.',
+                },
+            ],
+        };
+    }
+    if (cat === 'oils-honey-preserves') {
+        return {
+            title: 'Raw Purity & Cold-Pressed Assurance',
+            intro: 'Unrefined mountain honey and cold-pressed kernel oils behave naturally across seasons:',
+            checks: [
+                {
+                    label: 'Natural Winter Crystallization (Raw Honey)',
+                    detail: 'Pure unheated high-altitude honey naturally thickens or crystallizes in cool weather — a hallmark of raw pollen and enzymes. Place the glass jar in warm (never boiling) water to restore liquid pour.',
+                },
+                {
+                    label: 'Cold-Pressed Botanical Oils',
+                    detail: 'Mechanically pressed at low temperature from Baltistan apricot kernels, walnuts, and sea buckthorn berries with zero hexane solvents or mineral-oil dilution.',
+                },
+            ],
+        };
+    }
+    if (cat === 'teas-spices-botanicals') {
+        return {
+            title: 'Authenticity & Botanical Infusion Guide',
+            intro: 'How to recognize pure alpine saffron, Tumburuk mountain tea, and whole Karakoram spices:',
+            checks: [
+                {
+                    label: 'Genuine Saffron (Zafran) Water Test',
+                    detail: 'Soak 3–4 crimson threads in warm water or milk: pure saffron releases a luminous golden-yellow hue gradually over 10–15 minutes while the threads retain their deep red colour rather than bleaching white.',
+                },
+                {
+                    label: 'Shade-Dried Alpine Aroma',
+                    detail: 'Mountain thyme (Tumburuk), lavender, and wild black cumin are cured out of harsh heat to preserve natural volatile oils.',
+                },
+            ],
+        };
+    }
+    return null;
+});
+
 function addToBag(goToCheckout = false) {
     if (!activeVariant.value || !activeVariant.value.in_stock || submitting.value) return;
     submitting.value = true;
@@ -345,7 +408,15 @@ onUnmounted(() => {
                     </a>
 
                     <div class="pdp-price-row">
-                        <div class="pdp-price tabular-nums">{{ formatPKR(activeVariant?.price) }}</div>
+                        <div class="pdp-price-stack">
+                            <div class="pdp-price tabular-nums">{{ formatPKR(activeVariant?.price) }}</div>
+                            <span v-if="activeSavings?.compareAt" class="pdp-compare-price tabular-nums">
+                                {{ formatPKR(activeSavings.compareAt) }}
+                            </span>
+                            <span v-if="activeSavings" class="pdp-saving-pill tabular-nums">
+                                {{ activeSavings.detail }}
+                            </span>
+                        </div>
                         <span class="pdp-availability" :style="activeVariant?.in_stock ? '' : 'color:var(--color-burgundy);'">
                             <template v-if="!activeVariant?.in_stock">Currently Sold Out</template>
                             <template v-else-if="activeVariant?.low_stock">Limited Stock ({{ activeVariant.stock }} Left)</template>
@@ -372,7 +443,10 @@ onUnmounted(() => {
                                 :class="{ 'is-selected': idx === selectedIndex }"
                                 @click="selectedIndex = idx"
                             >
-                                {{ v.weight }} · {{ formatPKR(v.price) }}
+                                <span>{{ v.weight }} · {{ formatPKR(v.price) }}</span>
+                                <span v-if="variantSavingBadge(v)" class="variant-btn__save">
+                                    Save {{ variantSavingBadge(v).savePct }}%
+                                </span>
                             </button>
                         </div>
 
@@ -497,6 +571,20 @@ onUnmounted(() => {
                             </button>
                             <div class="accordion-panel"><p>{{ product.storage }}</p></div>
                         </div>
+                        <div v-if="purityGuide" class="accordion-item" :class="{ 'is-open': openAccordion === 'purity' }">
+                            <button type="button" class="accordion-trigger" @click="toggleAcc('purity')">
+                                <span>{{ purityGuide.title }}</span>
+                                <span class="accordion-trigger__icon">{{ openAccordion === 'purity' ? '−' : '+' }}</span>
+                            </button>
+                            <div class="accordion-panel">
+                                <p style="margin-bottom: 0.75rem;">{{ purityGuide.intro }}</p>
+                                <ul class="purity-check-list">
+                                    <li v-for="chk in purityGuide.checks" :key="chk.label">
+                                        <strong>{{ chk.label }}:</strong> {{ chk.detail }}
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
                         <div class="accordion-item" :class="{ 'is-open': openAccordion === 'shipping' }">
                             <button type="button" class="accordion-trigger" @click="toggleAcc('shipping')">
                                 <span>Pakistan Dispatch &amp; Payment</span>
@@ -592,7 +680,7 @@ onUnmounted(() => {
                 <article v-for="rev in product.reviews" :key="rev.id" class="review-card">
                     <div class="review-card__top">
                         <span class="review-stars" :aria-label="`${rev.rating} out of 5 stars`">{{ starsString(rev.rating) }}</span>
-                        <span v-if="rev.is_verified" class="review-verified-pill">✓ Verified Buyer</span>
+                        <span v-if="rev.is_verified_purchase || rev.is_verified" class="review-verified-pill">✓ Verified Buyer</span>
                     </div>
                     <h3 v-if="rev.title" class="review-card__title">{{ rev.title }}</h3>
                     <p class="review-card__body">“{{ rev.body }}”</p>

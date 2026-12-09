@@ -155,6 +155,140 @@
   border-top: 1px solid var(--border-hairline);
 }
 
+/* Compact Expanded Baltistan Pantry Shelf (Avoids 4-row vertical collection sprawl) */
+.collection-pantry {
+  margin-top: clamp(2.5rem, 4.5vw, 3.75rem);
+  padding-top: clamp(2rem, 3.5vw, 2.75rem);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.collection-pantry__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.35rem;
+}
+
+.collection-pantry__all {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-nav);
+  text-transform: uppercase;
+  color: var(--color-burgundy);
+  border-bottom: 1px solid rgba(84, 44, 44, 0.35);
+  padding-bottom: 0.14rem;
+}
+
+.collection-pantry__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.pantry-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  padding: 0.75rem;
+  background-color: var(--color-ivory-pure);
+  border: 1px solid var(--border-hairline);
+  transition: border-color var(--duration-fast) var(--ease-editorial),
+              background-color var(--duration-fast) var(--ease-editorial);
+}
+
+.pantry-tile:hover {
+  border-color: var(--color-burgundy);
+  background-color: var(--color-cream-soft);
+}
+
+.pantry-tile__thumb {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background-color: var(--color-cream);
+  border: 1px solid var(--border-hairline);
+}
+
+.pantry-tile__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--duration-base) var(--ease-editorial);
+}
+
+.pantry-tile:hover .pantry-tile__thumb img {
+  transform: scale(1.05);
+}
+
+.pantry-tile__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.pantry-tile__name {
+  font-family: var(--font-serif);
+  font-size: 1.22rem;
+  line-height: 1.18;
+  color: var(--color-charcoal);
+}
+
+.pantry-tile:hover .pantry-tile__name {
+  color: var(--color-burgundy);
+}
+
+.pantry-tile__sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.88rem;
+  color: var(--color-walnut);
+  margin-top: 0.14rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pantry-tile__count {
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-charcoal-muted);
+  margin-top: 0.3rem;
+}
+
+.pantry-tile__arrow {
+  color: var(--color-walnut);
+  font-size: 0.92rem;
+  flex-shrink: 0;
+  transition: transform var(--duration-fast) var(--ease-editorial), color var(--duration-fast);
+}
+
+.pantry-tile:hover .pantry-tile__arrow {
+  transform: translateX(3px);
+  color: var(--color-burgundy);
+}
+
+@media (max-width: 1020px) {
+  .collection-pantry__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .collection-pantry__grid {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+
+  .pantry-tile__thumb {
+    width: 60px;
+    height: 60px;
+  }
+}
+
 .category-card {
   display: block;
 }

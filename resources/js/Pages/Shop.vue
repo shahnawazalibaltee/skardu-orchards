@@ -11,9 +11,13 @@ const props = defineProps({
     products: { type: Array, default: () => [] },
     initialCategory: { type: String, default: 'all' },
     initialQuery: { type: String, default: '' },
+    initialSort: { type: String, default: 'featured' },
+    initialQuick: { type: String, default: '' },
 });
 
 const SHILAJIT_ALIASES = ['shilajit', 'salajeet', 'himalayan-shilajit', 'shilajit-wellness'];
+const VALID_SORTS = ['featured', 'price-asc', 'price-desc', 'name', 'newest'];
+const VALID_QUICKS = ['', 'under-2000', 'featured', 'in-stock'];
 const PAGE_SIZE = 24;
 
 function normalizeCategorySlug(slug) {
@@ -27,10 +31,17 @@ function normalizeCategorySlug(slug) {
 
 const selectedCategory = ref(normalizeCategorySlug(props.initialCategory));
 const query = ref(props.initialQuery || '');
-const sortBy = ref('featured');
+const sortBy = ref(VALID_SORTS.includes(props.initialSort) ? props.initialSort : 'featured');
+const quickFilter = ref(VALID_QUICKS.includes(props.initialQuick) ? props.initialQuick : '');
 const gridCols = ref(3);
 const mobileCols = ref(2);
 const visibleCount = ref(PAGE_SIZE);
+
+const quickFilterOptions = [
+    { key: 'under-2000', label: 'Under PKR 2,000' },
+    { key: 'featured', label: 'Signature Featured' },
+    { key: 'in-stock', label: 'In Stock Only' },
+];
 
 function matchesCategory(productSlug, filterSlug) {
     if (filterSlug === 'all') return true;
@@ -95,6 +106,13 @@ const filteredProducts = computed(() => {
                 (p.tasting_notes && p.tasting_notes.toLowerCase().includes(q))
         );
     }
+    if (quickFilter.value === 'under-2000') {
+        list = list.filter((p) => p.starting_price > 0 && p.starting_price <= 2000);
+    } else if (quickFilter.value === 'featured') {
+        list = list.filter((p) => Boolean(p.is_featured));
+    } else if (quickFilter.value === 'in-stock') {
+        list = list.filter((p) => (p.variants || []).some((v) => v.in_stock));
+    }
     if (sortBy.value === 'featured') {
         list.sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)));
     } else if (sortBy.value === 'price-asc') {
@@ -113,9 +131,36 @@ const visibleProducts = computed(() => filteredProducts.value.slice(0, visibleCo
 const hasMore = computed(() => visibleCount.value < filteredProducts.value.length);
 const remainingCount = computed(() => Math.max(0, filteredProducts.value.length - visibleCount.value));
 
-watch([selectedCategory, query, sortBy], () => {
+function syncUrlQuery() {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams();
+    if (selectedCategory.value && selectedCategory.value !== 'all') {
+        params.set('cat', selectedCategory.value);
+    }
+    if (query.value.trim()) {
+        params.set('q', query.value.trim());
+    }
+    if (sortBy.value && sortBy.value !== 'featured') {
+        params.set('sort', sortBy.value);
+    }
+    if (quickFilter.value) {
+        params.set('quick', quickFilter.value);
+    }
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? '?' + qs : ''}`;
+    if (nextUrl !== `${window.location.pathname}${window.location.search}`) {
+        window.history.replaceState(window.history.state, '', nextUrl);
+    }
+}
+
+watch([selectedCategory, query, sortBy, quickFilter], () => {
     visibleCount.value = PAGE_SIZE;
+    syncUrlQuery();
 });
+
+function toggleQuickFilter(key) {
+    quickFilter.value = quickFilter.value === key ? '' : key;
+}
 
 function selectCategory(slug) {
     selectedCategory.value = slug;
@@ -133,6 +178,7 @@ function resetFilters() {
     selectedCategory.value = 'all';
     query.value = '';
     sortBy.value = 'featured';
+    quickFilter.value = '';
     visibleCount.value = PAGE_SIZE;
 }
 </script>
@@ -203,7 +249,7 @@ function resetFilters() {
                         <div class="shop-sidebar__head">
                             <span class="shop-sidebar__heading">Collections</span>
                             <button
-                                v-if="selectedCategory !== 'all' || query"
+                                v-if="selectedCategory !== 'all' || query || quickFilter"
                                 type="button"
                                 class="shop-sidebar__reset"
                                 @click="resetFilters"
@@ -365,9 +411,21 @@ function resetFilters() {
                         </div>
                     </div>
 
-                    <!-- Active Collection / Search Context Strip -->
-                    <div v-if="activeCategoryObj || query" class="shop-active-context">
-                        <div class="shop-active-chips">
+                    <!-- Honest Quick Facet Chips & Active Context -->
+                    <div class="shop-quick-bar">
+                        <div class="shop-quick-chips" role="group" aria-label="Quick filters">
+                            <button
+                                v-for="opt in quickFilterOptions"
+                                :key="opt.key"
+                                type="button"
+                                class="shop-quick-chip"
+                                :class="{ 'is-active': quickFilter === opt.key }"
+                                :aria-pressed="quickFilter === opt.key"
+                                @click="toggleQuickFilter(opt.key)"
+                            >
+                                {{ opt.label }}
+                            </button>
+
                             <button
                                 v-if="activeCategoryObj"
                                 type="button"

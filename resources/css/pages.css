@@ -448,6 +448,72 @@
   border-color: var(--color-burgundy);
 }
 
+/* Quick Facet Bar & Active Filter Chips */
+.shop-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1.15rem;
+  margin-bottom: 1.25rem;
+}
+
+.shop-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.shop-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.68rem;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--color-ivory-pure);
+  font-size: 0.69rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-walnut-deep);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color var(--duration-fast), background-color var(--duration-fast), color var(--duration-fast);
+}
+
+.shop-quick-chip:hover {
+  border-color: var(--color-burgundy);
+  color: var(--color-burgundy);
+}
+
+.shop-quick-chip.is-active {
+  background-color: var(--color-burgundy);
+  border-color: var(--color-burgundy);
+  color: var(--color-ivory);
+}
+
+@media (max-width: 640px) {
+  .shop-quick-bar {
+    margin-bottom: 0.8rem;
+  }
+
+  .shop-quick-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    width: 100%;
+  }
+
+  .shop-quick-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shop-quick-chip {
+    padding: 0.24rem 0.56rem;
+    font-size: 0.62rem;
+  }
+}
+
 /* Active Filter Chip Strip */
 .shop-active-context {
   display: flex;

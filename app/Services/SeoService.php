@@ -43,8 +43,11 @@ class SeoService
             'type' => $type,
             'image' => $image,
             'image_alt' => $overrides['image_alt'] ?? 'SKARDU ORCHARDS — From the High Valleys of Baltistan',
+            'preload_image' => !empty($overrides['preload_image']) ? self::absoluteUrl($overrides['preload_image']) : null,
             'price_amount' => $overrides['price_amount'] ?? null,
             'price_currency' => $overrides['price_currency'] ?? 'PKR',
+            'noscript_heading' => $overrides['noscript_heading'] ?? $title,
+            'noscript_summary' => $overrides['noscript_summary'] ?? $description,
             'json_ld' => json_encode([
                 '@context' => 'https://schema.org',
                 '@graph' => $graph,
@@ -82,23 +85,30 @@ class SeoService
     {
         $productUrl = self::absoluteUrl('/products/' . $product['slug']);
         $images = array_map(fn ($img) => self::absoluteUrl($img), $product['gallery'] ?: [$product['image']]);
+        $freeThreshold = (int) SettingService::get('free_shipping_threshold_pkr', 6000);
+        $priceValidUntil = now()->endOfYear()->toDateString();
+        $returnPolicy = self::merchantReturnPolicy();
 
         $offers = [];
         $prices = [];
         $anyInStock = false;
 
         foreach ($product['variants'] as $v) {
-            $prices[] = $v['price'];
+            $price = (int) $v['price'];
+            $prices[] = $price;
             if (!empty($v['in_stock'])) {
                 $anyInStock = true;
             }
+            $shippingRatePkr = $price >= $freeThreshold ? 0 : 350;
+
             $offers[] = [
                 '@type' => 'Offer',
                 'sku' => $v['sku'],
                 'name' => "{$product['name']} ({$v['weight']})",
                 'url' => $productUrl,
                 'priceCurrency' => 'PKR',
-                'price' => (string) $v['price'],
+                'price' => (string) $price,
+                'priceValidUntil' => $priceValidUntil,
                 'availability' => !empty($v['in_stock'])
                     ? 'https://schema.org/InStock'
                     : 'https://schema.org/OutOfStock',
@@ -107,8 +117,14 @@ class SeoService
                     '@type' => 'Organization',
                     'name' => 'SKARDU ORCHARDS',
                 ],
+                'hasMerchantReturnPolicy' => $returnPolicy,
                 'shippingDetails' => [
                     '@type' => 'OfferShippingDetails',
+                    'shippingRate' => [
+                        '@type' => 'MonetaryAmount',
+                        'value' => (string) $shippingRatePkr,
+                        'currency' => 'PKR',
+                    ],
                     'shippingDestination' => [
                         '@type' => 'DefinedRegion',
                         'addressCountry' => 'PK',
@@ -134,8 +150,9 @@ class SeoService
 
         $schema = [
             '@type' => 'Product',
+            '@id' => "{$productUrl}#product",
+            'url' => $productUrl,
             'name' => $product['name'],
-            'alternateName' => $product['local_name'] ?: null,
             'description' => $product['full_description'] ?: $product['short_description'],
             'image' => $images,
             'sku' => $product['variants'][0]['sku'] ?? $product['slug'],
@@ -160,6 +177,18 @@ class SeoService
                 'offers' => $offers,
             ],
         ];
+
+        if (!empty($product['local_name'])) {
+            $schema['alternateName'] = $product['local_name'];
+        }
+
+        if (!empty($product['variants'][0]['weight_grams'])) {
+            $schema['weight'] = [
+                '@type' => 'QuantitativeValue',
+                'value' => (int) $product['variants'][0]['weight_grams'],
+                'unitCode' => 'GRM',
+            ];
+        }
 
         if (!empty($product['reviews_count']) && !empty($product['rating_avg'])) {
             $schema['aggregateRating'] = [
@@ -250,6 +279,18 @@ class SeoService
         ];
     }
 
+    private static function merchantReturnPolicy(): array
+    {
+        return [
+            '@type' => 'MerchantReturnPolicy',
+            'applicableCountry' => 'PK',
+            'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            'merchantReturnDays' => 2,
+            'returnMethod' => 'https://schema.org/ReturnByMail',
+            'returnFees' => 'https://schema.org/FreeReturn',
+        ];
+    }
+
     private static function organizationSchema(string $baseUrl): array
     {
         $settings = SettingService::all();
@@ -259,7 +300,7 @@ class SeoService
         ]));
 
         $schema = [
-            '@type' => 'Organization',
+            '@type' => ['Organization', 'OnlineStore'],
             '@id' => "{$baseUrl}/#organization",
             'name' => $settings['brand_name'] ?: 'SKARDU ORCHARDS',
             'slogan' => $settings['tagline'] ?: 'From the High Valleys of Baltistan',
@@ -268,18 +309,33 @@ class SeoService
                 '@type' => 'ImageObject',
                 'url' => self::absoluteUrl('/assets/brand/logo-primary.png'),
             ],
+            'image' => self::absoluteUrl('/assets/images/hero-orchard-table.jpg'),
             'email' => $settings['contact_email'],
             'telephone' => $settings['phone'],
+            'priceRange' => 'PKR 260 – PKR 16,800',
             'address' => [
                 '@type' => 'PostalAddress',
                 'addressLocality' => 'Skardu',
                 'addressRegion' => 'Gilgit-Baltistan',
                 'addressCountry' => 'PK',
             ],
+            'geo' => [
+                '@type' => 'GeoCoordinates',
+                'latitude' => 35.2971,
+                'longitude' => 75.6333,
+            ],
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'telephone' => $settings['phone'],
+                'contactType' => 'customer service',
+                'areaServed' => 'PK',
+                'availableLanguage' => ['English', 'Urdu'],
+            ],
             'areaServed' => [
                 '@type' => 'Country',
                 'name' => 'Pakistan',
             ],
+            'hasMerchantReturnPolicy' => self::merchantReturnPolicy(),
         ];
 
         if (!empty($sameAs)) {

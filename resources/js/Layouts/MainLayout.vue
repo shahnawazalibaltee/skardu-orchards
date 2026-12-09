@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { formatPKR } from '../composables/useCurrency';
+import { buildWhatsAppUrl } from '../composables/useWhatsApp';
 
 const page = usePage();
 const site = computed(() => page.props.site || {});
@@ -154,10 +155,9 @@ function quickAddPairing(variantId) {
 }
 
 const whatsappConciergeHref = computed(() => {
-    const digits = (site.value.whatsappNumber || '').replace(/\D+/g, '');
-    if (!digits) return null;
+    const number = site.value.whatsapp || site.value.whatsappNumber || site.value.phone;
     const greeting = site.value.whatsappConciergeGreeting || 'Assalam-o-Alaikum, I would like guidance on Skardu Orchards harvests.';
-    return `https://wa.me/${digits}?text=${encodeURIComponent(greeting)}`;
+    return buildWhatsAppUrl(number, greeting);
 });
 
 const isProductDetailPage = computed(() => currentPath.value.startsWith('/products/'));

@@ -252,17 +252,33 @@ class StorefrontCommerceTest extends TestCase
 
     public function test_server_rendered_seo_meta_open_graph_json_ld_and_image_sitemap(): void
     {
-        // Product page raw SSR HTML contains canonical, OG product tags, and Product + BreadcrumbList JSON-LD
+        // Product page raw SSR HTML contains canonical, hreflang, preload, OG product tags, and full Google Merchant Product + BreadcrumbList JSON-LD
         $productHtml = $this->get('/products/whole-sun-dried-halman-apricots')
             ->assertStatus(200)
             ->getContent();
 
         $this->assertStringContainsString('<link rel="canonical"', $productHtml);
+        $this->assertStringContainsString('hreflang="en-PK"', $productHtml);
+        $this->assertStringContainsString('rel="preload" as="image"', $productHtml);
         $this->assertStringContainsString('property="og:image"', $productHtml);
         $this->assertStringContainsString('property="product:price:amount" content="1450"', $productHtml);
         $this->assertStringContainsString('"@type":"Product"', $productHtml);
+        $this->assertStringContainsString('"shippingRate"', $productHtml);
+        $this->assertStringContainsString('"hasMerchantReturnPolicy"', $productHtml);
+        $this->assertStringContainsString('"priceValidUntil"', $productHtml);
+        $this->assertStringContainsString('"OnlineStore"', $productHtml);
         $this->assertStringContainsString('"@type":"BreadcrumbList"', $productHtml);
         $this->assertStringContainsString('https://schema.org/InStock', $productHtml);
+
+        // Collection page emits CollectionPage + FAQPage rich result JSON-LD
+        $collectionHtml = $this->get('/collections/shilajit-wellness')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('"@type":"CollectionPage"', $collectionHtml);
+        $this->assertStringContainsString('"@type":"FAQPage"', $collectionHtml);
+
+        // Google Search Console verification tag emits when configured in Store Settings
+        \App\Services\SettingService::setMany(['google_site_verification' => 'test-gsc-token-2026']);
+        $homeHtml = $this->get('/')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('name="google-site-verification" content="test-gsc-token-2026"', $homeHtml);
 
         // FAQ page emits FAQPage rich result JSON-LD
         $faqHtml = $this->get('/faqs')->assertStatus(200)->getContent();
@@ -272,15 +288,16 @@ class StorefrontCommerceTest extends TestCase
         $checkoutHtml = $this->get('/checkout')->assertStatus(200)->getContent();
         $this->assertStringContainsString('content="noindex, nofollow"', $checkoutHtml);
 
-        // XML Sitemap includes Google Image Sitemap namespace, product images, and Orchard Journal posts
+        // XML Sitemap includes Google Image Sitemap namespace, product images, and Orchard Journal SEO guides
         $sitemap = $this->get('/sitemap.xml')->assertStatus(200)->getContent();
         $this->assertStringContainsString('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', $sitemap);
         $this->assertStringContainsString('<image:loc>', $sitemap);
         $this->assertStringContainsString('/products/whole-sun-dried-halman-apricots', $sitemap);
         $this->assertStringContainsString('/journal/why-unsulfured-baltistan-apricots-are-never-bright-orange', $sitemap);
+        $this->assertStringContainsString('/journal/pure-himalayan-shilajit-skardu-purity-guide-pakistan', $sitemap);
 
         // Journal article emits Article JSON-LD
-        $articleHtml = $this->get('/journal/why-unsulfured-baltistan-apricots-are-never-bright-orange')
+        $articleHtml = $this->get('/journal/pure-himalayan-shilajit-skardu-purity-guide-pakistan')
             ->assertStatus(200)
             ->getContent();
         $this->assertStringContainsString('"@type":"Article"', $articleHtml);

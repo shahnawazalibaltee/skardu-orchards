@@ -13,6 +13,7 @@ const props = defineProps({
     categories: { type: Array, default: () => [] },
     featuredProducts: { type: Array, default: () => [] },
     allProducts: { type: Array, default: () => [] },
+    totalProductsCount: { type: Number, default: 0 },
     giftBox: { type: Object, default: null },
 });
 
@@ -193,25 +194,31 @@ function addGiftBox() {
                 </Link>
             </div>
 
-            <div class="collection-trio reveal" v-if="categories.length > 5" style="margin-top: clamp(2.25rem, 4vw, 3.25rem);">
-                <Link
-                    v-for="cat in categories.slice(5)"
-                    :key="cat.id"
-                    :href="`/collections/${cat.slug}`"
-                    class="category-card"
-                >
-                    <div class="category-card__media">
-                        <img :src="cat.image" :alt="cat.alt" class="category-card__img" loading="lazy" width="600" height="800" />
-                    </div>
-                    <div class="category-card__meta">
-                        <h3 class="category-card__name">{{ cat.name }}</h3>
-                        <span class="category-card__local">{{ cat.local_name }}</span>
-                    </div>
-                    <div class="category-card__details">
-                        <p class="category-card__tagline">{{ cat.tagline }}</p>
-                        <span class="category-card__season">{{ cat.harvest_window }}</span>
-                    </div>
-                </Link>
+            <div class="collection-pantry reveal" v-if="categories.length > 5">
+                <div class="collection-pantry__head">
+                    <span class="eyebrow">Expanded Baltistan Pantry · {{ categories.slice(5).length }} Collections</span>
+                    <Link href="/shop" class="collection-pantry__all">Browse Full Ledger →</Link>
+                </div>
+                <div class="collection-pantry__grid">
+                    <Link
+                        v-for="cat in categories.slice(5)"
+                        :key="cat.id"
+                        :href="cat.slug === 'gift-collections' ? '/gifts' : `/collections/${cat.slug}`"
+                        class="pantry-tile"
+                    >
+                        <div class="pantry-tile__thumb">
+                            <img :src="cat.image" :alt="cat.alt" loading="lazy" width="160" height="160" />
+                        </div>
+                        <div class="pantry-tile__body">
+                            <div class="pantry-tile__name">{{ cat.name }}</div>
+                            <div class="pantry-tile__sub">{{ cat.local_name || cat.harvest_window }}</div>
+                            <div v-if="cat.products_count" class="pantry-tile__count tabular-nums">
+                                {{ cat.products_count }} {{ cat.products_count === 1 ? 'Harvest Lot' : 'Harvest Lots' }}
+                            </div>
+                        </div>
+                        <span class="pantry-tile__arrow" aria-hidden="true">→</span>
+                    </Link>
+                </div>
             </div>
         </div>
     </section>
@@ -305,7 +312,7 @@ function addGiftBox() {
             </div>
 
             <div class="featured-footnote">
-                <Link href="/shop" class="btn--ghost-link">View All {{ allProducts.length }} Seasonal Lots &amp; Gift Sets →</Link>
+                <Link href="/shop" class="btn--ghost-link">View All {{ totalProductsCount || allProducts.length }} Seasonal Lots &amp; Gift Sets →</Link>
                 <span class="eyebrow--muted" style="font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase;">
                     Live Inventory · Nationwide Pakistan Dispatch
                 </span>

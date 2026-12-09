@@ -7,5 +7,7 @@ Disallow: /cart
 Disallow: /checkout
 Disallow: /account
 Disallow: /orders/
+Disallow: /*?q=*
+Disallow: /track-order?*
 
-Sitemap: /sitemap.xml
+Sitemap: https://skarduorchards.com/sitemap.xml

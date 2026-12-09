@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
@@ -9,7 +10,13 @@ defineProps({
     category: { type: Object, required: true },
     categories: { type: Array, default: () => [] },
     products: { type: Array, default: () => [] },
+    faqs: { type: Array, default: () => [] },
 });
+
+const openFaq = ref(0);
+function toggleFaq(idx) {
+    openFaq.value = openFaq.value === idx ? -1 : idx;
+}
 </script>
 
 <template>
@@ -59,7 +66,7 @@ defineProps({
                 </div>
 
                 <figure class="category-monograph__media">
-                    <img :src="category.image" :alt="category.alt" class="category-monograph__img" />
+                    <img :src="category.image" :alt="category.alt" class="category-monograph__img" fetchpriority="high" />
                 </figure>
             </div>
         </div>
@@ -73,6 +80,37 @@ defineProps({
             </div>
             <div class="shop-grid-3">
                 <ProductCard v-for="product in products" :key="product.id" :product="product" />
+            </div>
+        </div>
+    </section>
+
+    <section v-if="faqs && faqs.length" class="editorial-band editorial-band--soft" aria-labelledby="cat-faq-heading">
+        <div class="container" style="max-width: 880px;">
+            <span class="eyebrow">Provenance &amp; Buying Guide</span>
+            <h2 class="display-heading" id="cat-faq-heading" style="margin-top: 0.65rem;">
+                Frequently Asked About <em>{{ category.name }}</em>
+            </h2>
+
+            <div class="pdp-accordion" style="margin-top: 1.75rem;">
+                <div
+                    v-for="(faq, idx) in faqs"
+                    :key="idx"
+                    class="accordion-item"
+                    :class="{ 'is-open': openFaq === idx }"
+                >
+                    <button type="button" class="accordion-trigger" @click="toggleFaq(idx)">
+                        <span>{{ faq.q }}</span>
+                        <span class="accordion-trigger__icon">{{ openFaq === idx ? '−' : '+' }}</span>
+                    </button>
+                    <div class="accordion-panel">
+                        <p>{{ faq.a }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center;">
+                <Link href="/shop" class="btn--ghost-link">Explore Complete Baltistan Ledger →</Link>
+                <Link href="/journal" class="btn--ghost-link">Read Orchard Journal Guides →</Link>
             </div>
         </div>
     </section>

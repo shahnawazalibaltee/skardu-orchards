@@ -35,6 +35,7 @@ class HandleInertiaRequests extends Middleware
                 'tradeEmail' => $settings['trade_email'],
                 'phone' => $settings['phone'],
                 'whatsapp' => $settings['whatsapp_number'] ?: $settings['phone'],
+                'whatsappNumber' => $settings['whatsapp_number'] ?: $settings['phone'],
                 'hours' => $settings['business_hours'],
                 'freeShippingThreshold' => (int) $settings['free_shipping_threshold_pkr'],
                 'announcementPrimary' => $settings['announcement_primary'],

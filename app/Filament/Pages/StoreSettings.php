@@ -140,6 +140,22 @@ class StoreSettings extends Page
                             ->label('WhatsApp Concierge Pre-Filled Greeting')
                             ->maxLength(240),
                     ]),
+
+                Section::make('Google Search Console & Analytics (SEO)')
+                    ->description('Connect Google Search Console for instant indexing and Google Analytics 4 (GA4) to monitor organic search growth.')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('google_site_verification')
+                            ->label('Google Search Console Verification Code')
+                            ->maxLength(160)
+                            ->placeholder('Paste the content="..." token from Search Console HTML tag')
+                            ->helperText('Emits <meta name="google-site-verification" content="..."> automatically on every page.'),
+                        TextInput::make('google_analytics_id')
+                            ->label('Google Analytics 4 Measurement ID (Optional)')
+                            ->maxLength(32)
+                            ->placeholder('G-XXXXXXXXXX')
+                            ->helperText('Loads gtag.js asynchronously only when a valid G-XXXXXXX ID is entered.'),
+                    ]),
             ]);
     }
 

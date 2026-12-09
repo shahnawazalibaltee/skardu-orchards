@@ -80,7 +80,9 @@ class ProductForm
                         ->multiple()
                         ->reorderable(),
                     TextInput::make('image_alt')->label('Accessible Alt Text')->maxLength(255),
-                    TextInput::make('sort_order')->numeric()->default(0),
+                    TextInput::make('sort_order')
+                        ->numeric()
+                        ->default(fn () => ((int) \App\Models\Product::max('sort_order')) + 1),
                     Toggle::make('is_featured')->label('Feature on Homepage'),
                     Toggle::make('is_active')->label('Published')->default(true),
                 ]),

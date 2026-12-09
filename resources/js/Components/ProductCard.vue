@@ -100,10 +100,13 @@ function addToBag() {
                     @click="addToBag"
                 >
                     <span>
-                        <template v-if="!activeVariant?.in_stock">Out of Stock</template>
+                        <template v-if="!activeVariant?.in_stock">Sold Out</template>
                         <template v-else-if="adding">Adding...</template>
-                        <template v-else-if="justAdded">✓ Added to Bag</template>
-                        <template v-else>Add to Bag</template>
+                        <template v-else-if="justAdded">✓ Added</template>
+                        <template v-else>
+                            <span class="product-card__buy-full">Add to Bag</span>
+                            <span class="product-card__buy-short">Add</span>
+                        </template>
                     </span>
                     <span v-if="activeVariant" class="tabular-nums">{{ formatPKR(activeVariant.price) }}</span>
                 </button>

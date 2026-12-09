@@ -638,8 +638,130 @@ body::before {
 @media (max-width: 768px) {
   .shop-command-bar .shop-select {
     height: auto;
-    min-height: 42px;
-    padding-block: 0.45rem;
+    min-height: 40px;
+    padding-block: 0.35rem;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Compact Above-the-Fold iPhone Shop Masthead & Single-Row Controls */
+  .page-hero.page-hero--shop {
+    padding-block: 0.85rem 0.75rem;
+  }
+
+  .page-hero--shop .breadcrumb--compact,
+  .page-hero--shop .shop-hero__lead {
+    display: none;
+  }
+
+  .page-hero--shop .shop-hero__grid {
+    gap: 0.45rem;
+  }
+
+  .page-hero--shop .shop-hero__title {
+    font-size: 1.85rem;
+    line-height: 1.08;
+    margin-top: 0.25rem;
+  }
+
+  .page-hero--shop .shop-hero__pills {
+    font-size: 0.6rem;
+    letter-spacing: 0.11em;
+    gap: 0.28rem 0.5rem;
+  }
+
+  .shop-catalog-section {
+    padding-block: 0.8rem 3.5rem;
+  }
+
+  .shop-mobile-pills {
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.7rem;
+    gap: 0.4rem;
+  }
+
+  .shop-pill {
+    padding: 0.38rem 0.65rem;
+    font-size: 0.66rem;
+  }
+
+  .shop-command-bar .shop-select--mobile-pair {
+    flex: 0 0 132px;
+    width: 132px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 0.5rem;
+    font-size: 16px !important;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .shop-result-summary {
+    font-size: 0.72rem;
+  }
+
+  /* Tailored 2-Column iPhone Boutique Cards (340px - 640px) */
+  .shop-grid-3:not(.shop-grid--mobile-1) .product-card__frame {
+    aspect-ratio: 1 / 1.05;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .product-card__tag {
+    top: 0.45rem;
+    left: 0.45rem;
+    padding: 0.18rem 0.42rem;
+    font-size: 0.52rem;
+    letter-spacing: 0.11em;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .product-card__body {
+    padding-top: 0.6rem;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .product-card__origin {
+    font-size: 0.57rem;
+    letter-spacing: 0.08em;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .product-card__title {
+    font-size: 1.05rem;
+    line-height: 1.18;
+    margin-top: 0.2rem;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .product-card__notes {
+    display: none;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .product-card__controls {
+    padding-top: 0.5rem;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .variant-group {
+    margin-bottom: 0.5rem;
+    gap: 0.08rem;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .variant-btn {
+    min-height: 30px;
+    padding: 0.26rem 0.12rem 0.32rem;
+    font-size: 0.63rem;
+    letter-spacing: 0.04em;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .product-card__buy {
+    min-height: 38px;
+    padding: 0.42rem 0.52rem;
+    font-size: 0.63rem;
+    letter-spacing: 0.06em;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .product-card__buy-full {
+    display: none;
+  }
+
+  .shop-grid-3:not(.shop-grid--mobile-1) .product-card__buy-short {
+    display: inline;
   }
 }
 

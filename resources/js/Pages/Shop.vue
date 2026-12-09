@@ -29,6 +29,7 @@ const selectedCategory = ref(normalizeCategorySlug(props.initialCategory));
 const query = ref(props.initialQuery || '');
 const sortBy = ref('featured');
 const gridCols = ref(3);
+const mobileCols = ref(2);
 const visibleCount = ref(PAGE_SIZE);
 
 function matchesCategory(productSlug, filterSlug) {
@@ -94,9 +95,17 @@ const filteredProducts = computed(() => {
                 (p.tasting_notes && p.tasting_notes.toLowerCase().includes(q))
         );
     }
-    if (sortBy.value === 'price-asc') list.sort((a, b) => a.starting_price - b.starting_price);
-    else if (sortBy.value === 'price-desc') list.sort((a, b) => b.starting_price - a.starting_price);
-    else if (sortBy.value === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+    if (sortBy.value === 'featured') {
+        list.sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)));
+    } else if (sortBy.value === 'price-asc') {
+        list.sort((a, b) => a.starting_price - b.starting_price);
+    } else if (sortBy.value === 'price-desc') {
+        list.sort((a, b) => b.starting_price - a.starting_price);
+    } else if (sortBy.value === 'name') {
+        list.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortBy.value === 'newest') {
+        list.sort((a, b) => (b.id || 0) - (a.id || 0));
+    }
     return list;
 });
 
@@ -240,31 +249,42 @@ function resetFilters() {
                 <div class="shop-main">
                     <!-- Single-Row Unified Command Bar -->
                     <div class="shop-command-bar">
-                        <div class="shop-search-box">
-                            <svg class="shop-search-box__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-                                <circle cx="11" cy="11" r="7.5" />
-                                <path d="M20 20L16.65 16.65" />
-                            </svg>
-                            <label for="shop-search-input" class="sr-only">Filter harvests by keyword</label>
-                            <input
-                                id="shop-search-input"
-                                v-model="query"
-                                type="search"
-                                class="shop-search-box__input"
-                                placeholder="Search variety, Balti name, or valley..."
-                            />
-                            <button
-                                v-if="query"
-                                type="button"
-                                class="shop-search-box__clear"
-                                aria-label="Clear search"
-                                @click="query = ''"
-                            >
-                                ✕
-                            </button>
+                        <div class="shop-command-bar__primary">
+                            <div class="shop-search-box">
+                                <svg class="shop-search-box__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="7.5" />
+                                    <path d="M20 20L16.65 16.65" />
+                                </svg>
+                                <label for="shop-search-input" class="sr-only">Filter harvests by keyword</label>
+                                <input
+                                    id="shop-search-input"
+                                    v-model="query"
+                                    type="search"
+                                    class="shop-search-box__input"
+                                    placeholder="Search variety or valley..."
+                                />
+                                <button
+                                    v-if="query"
+                                    type="button"
+                                    class="shop-search-box__clear"
+                                    aria-label="Clear search"
+                                    @click="query = ''"
+                                >
+                                    ✕
+                                </button>
+                            </div>
+
+                            <label for="shop-sort-select" class="sr-only">Sort harvests</label>
+                            <select id="shop-sort-select" v-model="sortBy" class="shop-select shop-select--mobile-pair">
+                                <option value="featured">Sort: Curated</option>
+                                <option value="price-asc">Price: Low–High</option>
+                                <option value="price-desc">Price: High–Low</option>
+                                <option value="name">Name: A–Z</option>
+                                <option value="newest">Newest Lots</option>
+                            </select>
                         </div>
 
-                        <div class="shop-command-bar__right">
+                        <div class="shop-command-bar__meta">
                             <span class="shop-result-summary tabular-nums">
                                 <template v-if="filteredProducts.length > visibleProducts.length">
                                     Showing {{ visibleProducts.length }} of {{ filteredProducts.length }} lots
@@ -274,7 +294,8 @@ function resetFilters() {
                                 </template>
                             </span>
 
-                            <div class="shop-density-toggle" role="group" aria-label="Grid column density">
+                            <!-- Desktop 3/4 Column Toggle -->
+                            <div class="shop-density-toggle" role="group" aria-label="Desktop grid columns">
                                 <button
                                     type="button"
                                     class="shop-density-btn"
@@ -306,12 +327,40 @@ function resetFilters() {
                                 </button>
                             </div>
 
-                            <label for="shop-sort-select" class="sr-only">Sort harvests</label>
-                            <select id="shop-sort-select" v-model="sortBy" class="shop-select">
+                            <!-- Mobile 2/1 Column Toggle -->
+                            <div class="shop-mobile-density" role="group" aria-label="Mobile grid columns">
+                                <button
+                                    type="button"
+                                    class="shop-density-btn"
+                                    :class="{ 'is-active': mobileCols === 2 }"
+                                    aria-label="2 columns"
+                                    @click="mobileCols = 2"
+                                >
+                                    <svg width="13" height="13" viewBox="0 0 13 13" fill="currentColor" aria-hidden="true">
+                                        <rect x="0.5" y="1" width="5" height="11" />
+                                        <rect x="7.5" y="1" width="5" height="11" />
+                                    </svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="shop-density-btn"
+                                    :class="{ 'is-active': mobileCols === 1 }"
+                                    aria-label="1 column"
+                                    @click="mobileCols = 1"
+                                >
+                                    <svg width="13" height="13" viewBox="0 0 13 13" fill="currentColor" aria-hidden="true">
+                                        <rect x="1.5" y="1" width="10" height="11" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <label for="shop-sort-select-desktop" class="sr-only">Sort harvests</label>
+                            <select id="shop-sort-select-desktop" v-model="sortBy" class="shop-select shop-select--desktop-only">
                                 <option value="featured">Sort: Curated Order</option>
                                 <option value="price-asc">Price: Low to High</option>
                                 <option value="price-desc">Price: High to Low</option>
                                 <option value="name">Alphabetical (A–Z)</option>
+                                <option value="newest">Newest Arrivals</option>
                             </select>
                         </div>
                     </div>
@@ -352,7 +401,7 @@ function resetFilters() {
                     <div
                         v-if="visibleProducts.length"
                         class="shop-grid-3"
-                        :class="{ 'shop-grid--4': gridCols === 4 }"
+                        :class="{ 'shop-grid--4': gridCols === 4, 'shop-grid--mobile-1': mobileCols === 1 }"
                         aria-live="polite"
                     >
                         <ProductCard v-for="product in visibleProducts" :key="product.id" :product="product" />

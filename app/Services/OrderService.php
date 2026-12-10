@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\AdminNewOrderMail;
 use App\Mail\OrderDeliveredMail;
 use App\Mail\OrderDispatchedMail;
 use App\Mail\OrderReceivedMail;
@@ -32,8 +33,17 @@ class OrderService
             ]);
         }
 
+        $resolvedZoneCode = $validated['shipping_zone_code'];
+        if ($resolvedZoneCode === 'gb' && ($validated['shipping_province'] ?? '') !== 'Gilgit-Baltistan') {
+            $cityLower = strtolower(trim((string) ($validated['shipping_city'] ?? '')));
+            $fallbackCode = in_array($cityLower, ['islamabad', 'rawalpindi', 'lahore', 'karachi'], true) ? 'major' : 'nationwide';
+            if (ShippingZone::where('code', $fallbackCode)->where('is_active', true)->exists()) {
+                $resolvedZoneCode = $fallbackCode;
+            }
+        }
+
         $zone = ShippingZone::query()
-            ->where('code', $validated['shipping_zone_code'])
+            ->where('code', $resolvedZoneCode)
             ->where('is_active', true)
             ->firstOrFail();
 
@@ -163,6 +173,16 @@ class OrderService
             Mail::to($order->customer_email)->send(new OrderReceivedMail($order));
         } catch (\Throwable $e) {
             Log::warning("Order confirmation email could not be sent for {$order->order_number}: {$e->getMessage()}");
+        }
+
+        // Notify store admin desk immediately on every new order
+        $adminEmail = trim((string) SettingService::get('contact_email', ''));
+        if ($adminEmail !== '' && strcasecmp($adminEmail, $order->customer_email) !== 0) {
+            try {
+                Mail::to($adminEmail)->send(new AdminNewOrderMail($order));
+            } catch (\Throwable $e) {
+                Log::warning("Admin order alert email failed for {$order->order_number}: {$e->getMessage()}");
+            }
         }
 
         return $order;

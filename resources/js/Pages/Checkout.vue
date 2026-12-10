@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import { formatPKR } from '../composables/useCurrency';
@@ -31,6 +31,78 @@ const form = useForm({
     shipping_zone_code: props.shippingZones[1]?.code || props.shippingZones[0]?.code || 'major',
     payment_method: props.paymentMethods[0]?.id || 'cod',
     gift_note: cart.value.gift_note || '',
+});
+
+const PK_CITY_DIRECTORY = [
+    { city: 'Islamabad', province: 'Islamabad Capital Territory', zone: 'major' },
+    { city: 'Rawalpindi', province: 'Punjab', zone: 'major' },
+    { city: 'Lahore', province: 'Punjab', zone: 'major' },
+    { city: 'Karachi', province: 'Sindh', zone: 'major' },
+    { city: 'Skardu', province: 'Gilgit-Baltistan', zone: 'gb' },
+    { city: 'Gilgit', province: 'Gilgit-Baltistan', zone: 'gb' },
+    { city: 'Shigar', province: 'Gilgit-Baltistan', zone: 'gb' },
+    { city: 'Khaplu', province: 'Gilgit-Baltistan', zone: 'gb' },
+    { city: 'Hunza', province: 'Gilgit-Baltistan', zone: 'gb' },
+    { city: 'Kharmang', province: 'Gilgit-Baltistan', zone: 'gb' },
+    { city: 'Chilas', province: 'Gilgit-Baltistan', zone: 'gb' },
+    { city: 'Astore', province: 'Gilgit-Baltistan', zone: 'gb' },
+    { city: 'Ghizer', province: 'Gilgit-Baltistan', zone: 'gb' },
+    { city: 'Peshawar', province: 'Khyber Pakhtunkhwa', zone: 'nationwide' },
+    { city: 'Faisalabad', province: 'Punjab', zone: 'nationwide' },
+    { city: 'Multan', province: 'Punjab', zone: 'nationwide' },
+    { city: 'Gujranwala', province: 'Punjab', zone: 'nationwide' },
+    { city: 'Sialkot', province: 'Punjab', zone: 'nationwide' },
+    { city: 'Bahawalpur', province: 'Punjab', zone: 'nationwide' },
+    { city: 'Sargodha', province: 'Punjab', zone: 'nationwide' },
+    { city: 'Gujrat', province: 'Punjab', zone: 'nationwide' },
+    { city: 'Sahiwal', province: 'Punjab', zone: 'nationwide' },
+    { city: 'Hyderabad', province: 'Sindh', zone: 'nationwide' },
+    { city: 'Sukkur', province: 'Sindh', zone: 'nationwide' },
+    { city: 'Quetta', province: 'Balochistan', zone: 'nationwide' },
+    { city: 'Abbottabad', province: 'Khyber Pakhtunkhwa', zone: 'nationwide' },
+    { city: 'Mardan', province: 'Khyber Pakhtunkhwa', zone: 'nationwide' },
+    { city: 'Swat', province: 'Khyber Pakhtunkhwa', zone: 'nationwide' },
+    { city: 'Muzaffarabad', province: 'Azad Jammu & Kashmir', zone: 'nationwide' },
+    { city: 'Mirpur', province: 'Azad Jammu & Kashmir', zone: 'nationwide' },
+];
+
+const zoneAutoHint = ref('');
+
+function syncZoneFromCity(rawCity) {
+    const clean = String(rawCity || '').trim().toLowerCase();
+    if (!clean) {
+        zoneAutoHint.value = '';
+        return;
+    }
+    const matched = PK_CITY_DIRECTORY.find((entry) => entry.city.toLowerCase() === clean);
+    if (!matched) {
+        zoneAutoHint.value = '';
+        return;
+    }
+    if (props.provinces.includes(matched.province)) {
+        form.shipping_province = matched.province;
+    }
+    const targetZone = props.shippingZones.find((z) => z.code === matched.zone);
+    if (targetZone) {
+        form.shipping_zone_code = targetZone.code;
+        zoneAutoHint.value = `Auto-matched for ${matched.city} (${targetZone.estimated_days})`;
+    }
+}
+
+watch(() => form.shipping_city, (cityVal) => {
+    syncZoneFromCity(cityVal);
+});
+
+watch(() => form.shipping_province, (prov) => {
+    const hasGb = props.shippingZones.some((z) => z.code === 'gb');
+    const hasNationwide = props.shippingZones.some((z) => z.code === 'nationwide');
+    if (prov === 'Gilgit-Baltistan' && hasGb) {
+        form.shipping_zone_code = 'gb';
+    } else if (prov !== 'Gilgit-Baltistan' && form.shipping_zone_code === 'gb' && hasNationwide) {
+        const cleanCity = String(form.shipping_city || '').trim().toLowerCase();
+        const isMajor = ['islamabad', 'rawalpindi', 'lahore', 'karachi'].includes(cleanCity);
+        form.shipping_zone_code = isMajor && props.shippingZones.some((z) => z.code === 'major') ? 'major' : 'nationwide';
+    }
 });
 
 const activeZone = computed(() => props.shippingZones.find((z) => z.code === form.shipping_zone_code) || props.shippingZones[0]);
@@ -225,7 +297,19 @@ function submitOrder() {
                                 </div>
                                 <div class="form-field">
                                     <label class="form-label" for="co-city">City *</label>
-                                    <input id="co-city" v-model="form.shipping_city" class="form-input" type="text" required autocomplete="address-level2" placeholder="Islamabad, Lahore, Karachi, Skardu..." />
+                                    <input
+                                        id="co-city"
+                                        v-model="form.shipping_city"
+                                        class="form-input"
+                                        type="text"
+                                        list="pk-city-list"
+                                        required
+                                        autocomplete="address-level2"
+                                        placeholder="Islamabad, Lahore, Karachi, Skardu..."
+                                    />
+                                    <datalist id="pk-city-list">
+                                        <option v-for="item in PK_CITY_DIRECTORY" :key="item.city" :value="item.city" />
+                                    </datalist>
                                     <span v-if="form.errors.shipping_city" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ form.errors.shipping_city }}</span>
                                 </div>
                                 <div class="form-field">
@@ -243,6 +327,7 @@ function submitOrder() {
                                     <select id="co-zone" v-model="form.shipping_zone_code" class="form-select" required>
                                         <option v-for="z in shippingZones" :key="z.code" :value="z.code">{{ z.name }} — {{ z.estimated_days }}</option>
                                     </select>
+                                    <span v-if="zoneAutoHint" style="color: var(--color-orchard-green); font-size: 0.75rem; margin-top: 0.25rem; display: block;">✓ {{ zoneAutoHint }}</span>
                                 </div>
                                 <div class="form-field form-field--full">
                                     <label class="form-label" for="co-gift">Optional Gift Card Message</label>

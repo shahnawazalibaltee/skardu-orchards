@@ -47,6 +47,9 @@
                             <td style="padding:10px 0;border-bottom:1px solid #EAE2D7;">
                                 <strong>{{ $item->product_name }}</strong>
                                 <div style="font-size:12px;color:#6B5444;">{{ $item->weight_label }}</div>
+                                @if (!empty($item->custom_details))
+                                <div style="font-size:11px;color:#542C2C;margin-top:3px;">Box Selection: {{ $item->custom_details }}</div>
+                                @endif
                             </td>
                             <td align="center" style="padding:10px 0;border-bottom:1px solid #EAE2D7;">{{ $item->quantity }}</td>
                             <td align="right" style="padding:10px 0;border-bottom:1px solid #EAE2D7;">PKR {{ number_format($item->line_total_pkr) }}</td>
@@ -60,6 +63,12 @@
                         <td style="padding:4px 0;color:#534D47;">Subtotal</td>
                         <td align="right" style="padding:4px 0;">PKR {{ number_format($order->subtotal_pkr) }}</td>
                     </tr>
+                    @if ($order->discount_pkr > 0)
+                    <tr>
+                        <td style="padding:4px 0;color:#2f5b3a;">Promo{{ $order->coupon_code ? " ({$order->coupon_code})" : '' }}</td>
+                        <td align="right" style="padding:4px 0;color:#2f5b3a;">− PKR {{ number_format($order->discount_pkr) }}</td>
+                    </tr>
+                    @endif
                     <tr>
                         <td style="padding:4px 0;color:#534D47;">Pakistan Delivery</td>
                         <td align="right" style="padding:4px 0;">{{ $order->shipping_pkr === 0 ? 'Complimentary' : 'PKR ' . number_format($order->shipping_pkr) }}</td>
@@ -69,6 +78,12 @@
                         <td align="right" style="padding:10px 0 0;border-top:1px solid #DFD7C8;font-weight:600;color:#542C2C;font-size:16px;">PKR {{ number_format($order->total_pkr) }}</td>
                     </tr>
                 </table>
+
+                @if (!empty($order->gift_note))
+                <div style="margin-top:16px;padding:12px 14px;background:#F2EDE4;font-size:13px;color:#46352A;line-height:1.55;">
+                    <strong style="color:#542C2C;">Included Gift Note:</strong> “{{ $order->gift_note }}”
+                </div>
+                @endif
 
                 <div style="margin-top:22px;padding-top:16px;border-top:1px solid #EAE2D7;font-size:13px;color:#534D47;line-height:1.6;">
                     <strong style="color:#23201E;">Delivery Address:</strong><br>

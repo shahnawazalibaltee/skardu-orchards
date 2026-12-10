@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\AdminNewInquiryMail;
 use App\Models\Inquiry;
 use App\Models\NewsletterSubscriber;
+use App\Services\SettingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 class InquiryController extends Controller
@@ -24,7 +28,17 @@ class InquiryController extends Controller
             'message' => ['required', 'string', 'max:3000'],
         ]);
 
-        Inquiry::create($data);
+        $inquiry = Inquiry::create($data);
+
+        $recipientKey = in_array($inquiry->type, ['wholesale', 'corporate_gift'], true) ? 'trade_email' : 'contact_email';
+        $notifyEmail = trim((string) SettingService::get($recipientKey, SettingService::get('contact_email', '')));
+        if ($notifyEmail !== '') {
+            try {
+                Mail::to($notifyEmail)->send(new AdminNewInquiryMail($inquiry));
+            } catch (\Throwable $e) {
+                Log::warning("Admin inquiry alert email failed for inquiry #{$inquiry->id}: {$e->getMessage()}");
+            }
+        }
 
         return back()->with('success', 'Thank you — your message has been received by SKARDU ORCHARDS.');
     }

@@ -1,13 +1,36 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import { formatPKR } from '../composables/useCurrency';
+import { buildWhatsAppUrl } from '../composables/useWhatsApp';
 
 defineOptions({ layout: MainLayout });
 
-defineProps({
+const props = defineProps({
     order: { type: Object, required: true },
 });
+
+const page = usePage();
+const site = computed(() => page.props.site || {});
+const copiedBank = ref(false);
+
+const isBankTransfer = computed(() => props.order.payment_method === 'bank_transfer');
+
+const whatsappPaymentSlipUrl = computed(() => {
+    const number = site.value.whatsapp || site.value.whatsappNumber || site.value.phone;
+    const msg = isBankTransfer.value
+        ? `Assalam-o-Alaikum SKARDU ORCHARDS, I have placed Bank Transfer order ${props.order.order_number} for ${formatPKR(props.order.total_pkr)} (${props.order.customer_name}). Sharing my transfer slip below:`
+        : `Assalam-o-Alaikum SKARDU ORCHARDS, please confirm my COD order ${props.order.order_number} for ${formatPKR(props.order.total_pkr)} (${props.order.customer_name}, ${props.order.shipping_city}).`;
+    return buildWhatsAppUrl(number, msg);
+});
+
+function copyBankInstructions() {
+    if (!props.order.payment_instructions || !navigator.clipboard) return;
+    navigator.clipboard.writeText(props.order.payment_instructions);
+    copiedBank.value = true;
+    window.setTimeout(() => { copiedBank.value = false; }, 2200);
+}
 
 function printReceipt() {
     window.print();
@@ -70,7 +93,29 @@ function printReceipt() {
 
                 <div style="margin-top: 1.5rem; padding: 1.15rem 1.35rem; background: var(--color-cream-soft); border-left: 2px solid var(--color-burgundy); font-size: 0.88rem; line-height: 1.65; color: var(--color-charcoal-secondary);">
                     <strong style="color: var(--color-burgundy); display: block; margin-bottom: 0.25rem;">Next Step — {{ order.payment_method_name }} ({{ order.payment_status }})</strong>
-                    {{ order.payment_instructions }}
+                    <div>{{ order.payment_instructions }}</div>
+
+                    <div style="margin-top: 0.95rem; display: flex; flex-wrap: wrap; gap: 0.65rem;">
+                        <button
+                            v-if="isBankTransfer"
+                            type="button"
+                            class="btn btn--outline"
+                            style="padding: 0.55rem 0.95rem; font-size: 0.68rem;"
+                            @click="copyBankInstructions"
+                        >
+                            {{ copiedBank ? '✓ Bank / IBFT Details Copied' : 'Copy Bank / IBFT Details' }}
+                        </button>
+                        <a
+                            v-if="whatsappPaymentSlipUrl"
+                            :href="whatsappPaymentSlipUrl"
+                            target="_blank"
+                            rel="noopener"
+                            class="btn btn--primary"
+                            style="padding: 0.55rem 1rem; font-size: 0.68rem;"
+                        >
+                            {{ isBankTransfer ? 'Send Transfer Slip on WhatsApp →' : 'Confirm Order on WhatsApp →' }}
+                        </a>
+                    </div>
                 </div>
 
                 <div v-if="order.status_logs && order.status_logs.length" style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-hairline);">

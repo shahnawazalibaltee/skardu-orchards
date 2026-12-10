@@ -630,15 +630,28 @@ onUnmounted(() => {
             </div>
         </aside>
 
-        <!-- Toast Feedback (Non-intrusive with optional View Bag button) -->
+        <!-- Toast Feedback (Non-intrusive with live Free-Delivery progress + View Bag CTA) -->
         <div
             class="toast-notice"
             :class="{ 'is-visible': Boolean(toastMessage) }"
             role="status"
             aria-live="polite"
-            style="display: inline-flex; align-items: center; gap: 1.15rem;"
+            style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 1.15rem;"
         >
-            <span>{{ toastMessage }}</span>
+            <div>
+                <div>{{ toastMessage }}</div>
+                <div
+                    v-if="cart.count > 0 && toastMessage.toLowerCase().includes('bag')"
+                    style="font-size: 0.72rem; color: rgba(247, 245, 240, 0.78); margin-top: 0.15rem;"
+                >
+                    <template v-if="remainingFreeShipping > 0">
+                        Add {{ formatPKR(remainingFreeShipping) }} more for complimentary Pakistan delivery
+                    </template>
+                    <template v-else>
+                        ✓ Complimentary nationwide Pakistan delivery unlocked
+                    </template>
+                </div>
+            </div>
             <button
                 v-if="cart.count > 0 && toastMessage.toLowerCase().includes('bag')"
                 type="button"

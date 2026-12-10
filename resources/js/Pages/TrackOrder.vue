@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import { formatPKR } from '../composables/useCurrency';
+import { buildWhatsAppUrl } from '../composables/useWhatsApp';
 
 defineOptions({ layout: MainLayout });
 
@@ -44,12 +45,11 @@ function copyTracking(num) {
 }
 
 function whatsappHelpUrl() {
-    const digits = (site.whatsappNumber || '').replace(/\D+/g, '');
-    if (!digits) return '/contact';
+    const number = site.whatsapp || site.whatsappNumber || site.phone;
     const refText = props.trackedOrder?.order_number
         ? `Assalam-o-Alaikum, I have a question regarding order ${props.trackedOrder.order_number}.`
         : 'Assalam-o-Alaikum, I would like assistance tracking my Skardu Orchards order.';
-    return `https://wa.me/${digits}?text=${encodeURIComponent(refText)}`;
+    return buildWhatsAppUrl(number, refText) || '/contact';
 }
 </script>
 

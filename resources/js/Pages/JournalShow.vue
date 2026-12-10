@@ -2,13 +2,41 @@
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
+import ProductCard from '../Components/ProductCard.vue';
 
 defineOptions({ layout: MainLayout });
 
 const props = defineProps({
     post: { type: Object, required: true },
     relatedPosts: { type: Array, default: () => [] },
+    recommendedProducts: { type: Array, default: () => [] },
+    recommendedCollection: { type: Object, default: null },
 });
+
+/**
+ * Safely parses inline **bold** segments into plain Vue text/strong tokens (zero v-html / zero XSS).
+ */
+function parseInlineBold(text) {
+    const str = String(text || '');
+    const segments = [];
+    const regex = /\*\*(.+?)\*\*/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = regex.exec(str)) !== null) {
+        if (match.index > lastIndex) {
+            segments.push({ text: str.slice(lastIndex, match.index), bold: false });
+        }
+        segments.push({ text: match[1], bold: true });
+        lastIndex = regex.lastIndex;
+    }
+
+    if (lastIndex < str.length) {
+        segments.push({ text: str.slice(lastIndex), bold: false });
+    }
+
+    return segments.length ? segments : [{ text: str, bold: false }];
+}
 
 const bodyBlocks = computed(() => {
     const raw = (props.post?.body || '').replace(/\r\n/g, '\n').trim();
@@ -21,9 +49,18 @@ const bodyBlocks = computed(() => {
         }
         const lines = trimmed.split('\n').map((l) => l.trim()).filter(Boolean);
         if (lines.length > 0 && lines.every((l) => l.startsWith('- '))) {
-            return { type: 'list', items: lines.map((l) => l.slice(2).trim()) };
+            return {
+                type: 'list',
+                items: lines.map((l) => parseInlineBold(l.slice(2).trim())),
+            };
         }
-        return { type: 'paragraph', text: trimmed };
+        if (lines.length > 0 && lines.every((l) => /^\d+\.\s+/.test(l))) {
+            return {
+                type: 'ordered',
+                items: lines.map((l) => parseInlineBold(l.replace(/^\d+\.\s+/, '').trim())),
+            };
+        }
+        return { type: 'paragraph', segments: parseInlineBold(trimmed) };
     });
 });
 </script>
@@ -51,7 +88,7 @@ const bodyBlocks = computed(() => {
 
         <div class="container" style="max-width: 980px;">
             <figure class="journal-article__cover">
-                <img :src="post.cover_image" :alt="post.cover_alt" />
+                <img :src="post.cover_image" :alt="post.cover_alt" fetchpriority="high" />
             </figure>
         </div>
 
@@ -59,10 +96,31 @@ const bodyBlocks = computed(() => {
             <div class="journal-article__prose">
                 <template v-for="(block, idx) in bodyBlocks" :key="idx">
                     <h2 v-if="block.type === 'heading'" class="journal-article__h2">{{ block.text }}</h2>
+
                     <ul v-else-if="block.type === 'list'" class="journal-article__list">
-                        <li v-for="(item, i) in block.items" :key="i">{{ item }}</li>
+                        <li v-for="(segments, i) in block.items" :key="i">
+                            <template v-for="(seg, sIdx) in segments" :key="sIdx">
+                                <strong v-if="seg.bold">{{ seg.text }}</strong>
+                                <template v-else>{{ seg.text }}</template>
+                            </template>
+                        </li>
                     </ul>
-                    <p v-else>{{ block.text }}</p>
+
+                    <ol v-else-if="block.type === 'ordered'" class="journal-article__list journal-article__list--ordered">
+                        <li v-for="(segments, i) in block.items" :key="i">
+                            <template v-for="(seg, sIdx) in segments" :key="sIdx">
+                                <strong v-if="seg.bold">{{ seg.text }}</strong>
+                                <template v-else>{{ seg.text }}</template>
+                            </template>
+                        </li>
+                    </ol>
+
+                    <p v-else>
+                        <template v-for="(seg, sIdx) in block.segments" :key="sIdx">
+                            <strong v-if="seg.bold">{{ seg.text }}</strong>
+                            <template v-else>{{ seg.text }}</template>
+                        </template>
+                    </p>
                 </template>
             </div>
 
@@ -71,16 +129,38 @@ const bodyBlocks = computed(() => {
                     <span class="eyebrow">Direct from Baltistan</span>
                     <h3 style="font-family: var(--font-serif); font-size: 1.55rem; margin: 0.4rem 0 0.5rem;">Taste This Season’s Harvest</h3>
                     <p style="font-size: 0.92rem; color: var(--color-charcoal-secondary); line-height: 1.65;">
-                        Explore unsulfured Halman apricots, hand-cracked mountain walnuts, and custom linen gift chests couriered across Pakistan.
+                        Explore unsulfured Halman apricots, Himalayan Shilajit, hand-cracked mountain walnuts, and custom linen gift chests couriered across Pakistan.
                     </p>
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 0.7rem;">
-                    <Link href="/shop" class="btn btn--primary">Shop Harvests</Link>
+                    <Link :href="recommendedCollection ? recommendedCollection.href : '/shop'" class="btn btn--primary">
+                        {{ recommendedCollection ? `Shop ${recommendedCollection.name}` : 'Shop Harvests' }}
+                    </Link>
                     <Link href="/build-a-box" class="btn btn--outline">Build a Gift Box</Link>
                 </div>
             </div>
         </div>
     </article>
+
+    <!-- Shoppable Harvests Referenced in This Dispatch -->
+    <section v-if="recommendedProducts && recommendedProducts.length" class="editorial-band" aria-labelledby="journal-shop-heading">
+        <div class="container">
+            <div class="shop-meta-bar">
+                <div>
+                    <span class="eyebrow">Featured In This Dispatch</span>
+                    <h2 class="display-heading" id="journal-shop-heading" style="margin-top: 0.4rem;">
+                        Shop <em>{{ recommendedCollection ? recommendedCollection.name : 'Current Harvests' }}</em>
+                    </h2>
+                </div>
+                <Link :href="recommendedCollection ? recommendedCollection.href : '/shop'" class="btn--ghost-link">
+                    View Full Collection →
+                </Link>
+            </div>
+            <div class="shop-grid-3">
+                <ProductCard v-for="prod in recommendedProducts" :key="prod.id" :product="prod" />
+            </div>
+        </div>
+    </section>
 
     <section v-if="relatedPosts.length" class="editorial-band editorial-band--soft">
         <div class="container" style="max-width: 980px;">

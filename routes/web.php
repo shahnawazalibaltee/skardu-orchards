@@ -48,7 +48,7 @@ Route::match(['get', 'post'], '/track-order', [CheckoutController::class, 'track
 
 // Checkout & Order Confirmation
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 Route::get('/orders/{orderNumber}/confirmation', [CheckoutController::class, 'confirmation'])->name('orders.confirmation');
 Route::get('/orders/{orderNumber}/verify', [CheckoutController::class, 'verifyShow'])->middleware('signed')->name('orders.verify.show');
 Route::post('/orders/{orderNumber}/verify/confirm', [CheckoutController::class, 'verifyConfirm'])->middleware('signed')->name('orders.verify.confirm');
@@ -56,8 +56,11 @@ Route::post('/orders/{orderNumber}/verify/cancel', [CheckoutController::class, '
 
 // Customer Account & Authentication
 Route::get('/account', [AccountController::class, 'index'])->name('account.index');
-Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
-Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.attempt');
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1')->name('register.store');
+Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:6,1')->name('password.email');
+Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])->name('password.reset');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1')->name('password.update');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function () {

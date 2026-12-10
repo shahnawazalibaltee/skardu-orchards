@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AdminNewInquiryMail;
+use App\Mail\AdminNewOrderMail;
 use App\Mail\BackInStockMail;
 use App\Mail\OrderDeliveredMail;
 use App\Mail\OrderDispatchedMail;
+use App\Mail\OrderReceivedMail;
 use App\Models\Coupon;
 use App\Models\Inquiry;
 use App\Models\NewsletterSubscriber;
@@ -483,5 +486,52 @@ class StorefrontCommerceTest extends TestCase
 
         // Legacy URL /collections/shilajit 301-redirects to /collections/shilajit-wellness
         $this->get('/collections/shilajit')->assertRedirect('/collections/shilajit-wellness');
+    }
+
+    public function test_admin_alerts_margin_cap_shipping_zone_guard_and_password_reset(): void
+    {
+        Mail::fake();
+
+        // 1. Admin inquiry alert email fires to trade_email on wholesale inquiry
+        $this->post('/inquiries', [
+            'type' => 'wholesale',
+            'name' => 'Kamran Merchant',
+            'organization' => 'Karachi Fine Foods',
+            'email' => 'kamran@example.com',
+            'message' => 'Requesting 50kg Halman apricots and 20 corporate Eid boxes.',
+        ])->assertRedirect();
+        Mail::assertSent(AdminNewInquiryMail::class);
+
+        // 2. Non-GB customer submitting 'gb' shipping zone is auto-corrected to 'major' (Karachi) and admin gets order alert
+        $variant = ProductVariant::where('sku', 'SO-APR-250')->firstOrFail();
+        $this->post('/cart/items', ['variant_id' => $variant->id, 'quantity' => 1]);
+        $this->post('/checkout', [
+            'customer_name' => 'Sana Tariq',
+            'customer_email' => 'sana@example.com',
+            'customer_phone' => '+92 321 9876543',
+            'shipping_address' => 'Plot 9, Clifton Block 4',
+            'shipping_city' => 'Karachi',
+            'shipping_province' => 'Sindh',
+            'shipping_zone_code' => 'gb',
+            'payment_method' => 'bank_transfer',
+            'gift_note' => 'Eid Greetings',
+        ])->assertRedirect();
+
+        $order = Order::latest('id')->firstOrFail();
+        $this->assertEquals('major', $order->shipping_zone_code);
+        $this->assertEquals(350, $order->shipping_pkr);
+        Mail::assertSent(OrderReceivedMail::class, fn ($m) => $m->hasTo('sana@example.com'));
+        Mail::assertSent(AdminNewOrderMail::class);
+
+        // 3. Build-a-Box excludes ultra-high-cost Kabuli VIP Chalghoza (> PKR 6,500/kg) from harvestOptions to protect box margins
+        $buildBoxResp = $this->get('/build-a-box')->assertStatus(200);
+        $inertiaData = $buildBoxResp->viewData('page')['props']['harvestOptions'] ?? [];
+        $optionSlugs = array_column($inertiaData, 'slug');
+        $this->assertContains('whole-sun-dried-halman-apricots', $optionSlugs);
+        $this->assertNotContains('pine-nut-chalghoza-kabuli-vip-1', $optionSlugs);
+
+        // 4. Customer Forgot Password flow responds cleanly
+        $this->post('/forgot-password', ['email' => 'sana@example.com'])->assertRedirect();
+        $this->get('/reset-password/sample-token?email=sana@example.com')->assertStatus(200);
     }
 }

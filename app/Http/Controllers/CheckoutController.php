@@ -117,6 +117,7 @@ class CheckoutController extends Controller
                 'order_status' => Order::orderStatusLabels()[$order->order_status] ?? $order->order_status,
                 'is_pending' => $order->order_status === Order::STATUS_PENDING,
                 'verify_url' => $order->verificationUrl(),
+                'payment_method' => $order->payment_method,
                 'payment_status' => Order::paymentStatusLabels()[$order->payment_status] ?? $order->payment_status,
                 'payment_method_name' => $paymentConfig['name'],
                 'payment_instructions' => $paymentInstructions,

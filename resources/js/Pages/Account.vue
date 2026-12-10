@@ -58,6 +58,8 @@ function stepIndex(status) {
 }
 
 const loginForm = useForm({ email: '', password: '', remember: true });
+const forgotForm = useForm({ email: '' });
+const forgotSent = ref(false);
 const registerForm = useForm({ name: '', email: '', phone: '', password: '', password_confirmation: '' });
 const profileForm = useForm({ name: user.value?.name || '', phone: user.value?.phone || '' });
 const addressForm = useForm({
@@ -80,6 +82,16 @@ watch(user, (u) => {
 
 function submitLogin() {
     loginForm.post('/login');
+}
+function submitForgot() {
+    forgotSent.value = false;
+    forgotForm.post('/forgot-password', {
+        preserveScroll: true,
+        onSuccess: () => {
+            forgotSent.value = true;
+            forgotForm.reset();
+        },
+    });
 }
 function submitRegister() {
     registerForm.post('/register');
@@ -170,11 +182,44 @@ function deleteAddress(id) {
                                 <span v-if="loginForm.errors.email" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ loginForm.errors.email }}</span>
                             </div>
                             <div class="form-field form-field--full">
-                                <label class="form-label" for="login-password">Password *</label>
+                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                    <label class="form-label" for="login-password">Password *</label>
+                                    <button
+                                        type="button"
+                                        style="font-size: 0.72rem; color: var(--color-burgundy); text-decoration: underline; text-underline-offset: 3px;"
+                                        @click="authMode = 'forgot'"
+                                    >
+                                        Forgot password?
+                                    </button>
+                                </div>
                                 <input id="login-password" v-model="loginForm.password" class="form-input" type="password" autocomplete="current-password" required />
                             </div>
                             <div class="form-field form-field--full">
                                 <button type="submit" class="btn btn--primary" style="width: 100%;" :disabled="loginForm.processing">Sign In</button>
+                            </div>
+                        </form>
+
+                        <form v-else-if="authMode === 'forgot'" class="form-grid" @submit.prevent="submitForgot">
+                            <div class="form-field form-field--full">
+                                <p style="font-size: 0.9rem; color: var(--color-charcoal-secondary); line-height: 1.6; margin-bottom: 0.5rem;">
+                                    Enter the email address associated with your account and we will send you a secure password reset link.
+                                </p>
+                                <label class="form-label" for="forgot-email">Email Address *</label>
+                                <input id="forgot-email" v-model="forgotForm.email" class="form-input" type="email" inputmode="email" autocomplete="email" required />
+                                <span v-if="forgotForm.errors.email" style="color: var(--color-burgundy); font-size: 0.8rem;">{{ forgotForm.errors.email }}</span>
+                            </div>
+                            <div class="form-field form-field--full" style="display: grid; gap: 0.65rem;">
+                                <button type="submit" class="btn btn--primary" style="width: 100%;" :disabled="forgotForm.processing">
+                                    {{ forgotForm.processing ? 'Sending Link...' : 'Send Password Reset Link' }}
+                                </button>
+                                <button type="button" class="btn btn--outline" style="width: 100%;" @click="authMode = 'login'">
+                                    ← Back to Sign In
+                                </button>
+                            </div>
+                            <div v-if="forgotSent" class="form-field form-field--full">
+                                <div class="form-notice is-visible" role="status">
+                                    If an account matches that email, a password reset link has been sent to your inbox.
+                                </div>
                             </div>
                         </form>
 

@@ -425,8 +425,23 @@ class StorefrontController extends Controller
             'mountain-nuts-seeds',
             'dried-fruits-berries',
         ];
+        // Protect flat-priced Build-a-Box margin: cap eligible harvests at <= PKR 6,500/kg equivalent
         $harvestOptions = collect($this->catalog->getProducts())
-            ->filter(fn ($p) => in_array($p['category_slug'], $boxCategorySlugs, true))
+            ->filter(function ($p) use ($boxCategorySlugs) {
+                if (! in_array($p['category_slug'], $boxCategorySlugs, true)) {
+                    return false;
+                }
+                $firstVariant = $p['variants'][0] ?? null;
+                if (! $firstVariant) {
+                    return false;
+                }
+                $grams = (int) ($firstVariant['weight_grams'] ?? 0);
+                $price = (int) ($firstVariant['price'] ?? 0);
+                $perKgPkr = $grams > 0 ? (int) round(($price / $grams) * 1000) : $price;
+
+                return $perKgPkr <= 6500;
+            })
+            ->map(fn ($p) => $this->toCardProduct($p))
             ->values()
             ->all();
 
@@ -549,9 +564,35 @@ class StorefrontController extends Controller
             ],
         ]);
 
+        $articleCategoryMap = [
+            'pure-himalayan-shilajit-skardu-purity-guide-pakistan' => ['slug' => 'shilajit-wellness', 'label' => 'Himalayan Shilajit'],
+            'chalghoza-pine-nuts-pakistan-fresh-harvest-guide' => ['slug' => 'mountain-nuts-seeds', 'label' => 'Nuts & Mountain Seeds'],
+            'cold-pressed-apricot-oil-raw-himalayan-honey-skardu' => ['slug' => 'oils-honey-preserves', 'label' => 'Oils, Honey & Jams'],
+            'why-unsulfured-baltistan-apricots-are-never-bright-orange' => ['slug' => 'dried-apricots', 'label' => 'Dried Apricots'],
+            'skardu-paper-shell-walnuts-altitude-terroir' => ['slug' => 'walnuts', 'label' => 'Mountain Walnuts'],
+            'thoughtful-mountain-gifting-linen-chests-pakistan' => ['slug' => 'gift-collections', 'label' => 'Gift Collections'],
+        ];
+        $matchedCollection = $articleCategoryMap[$post->slug] ?? null;
+        $rawRecommended = $matchedCollection
+            ? $this->catalog->getProductsByCategory($matchedCollection['slug'])
+            : $this->catalog->getFeaturedProducts();
+        if (empty($rawRecommended)) {
+            $rawRecommended = $this->catalog->getFeaturedProducts();
+        }
+        $recommendedProducts = array_map([$this, 'toCardProduct'], array_slice($rawRecommended, 0, 3));
+
         return Inertia::render('JournalShow', [
             'post' => $articleData,
             'relatedPosts' => $related,
+            'recommendedProducts' => $recommendedProducts,
+            'recommendedCollection' => $matchedCollection
+                ? [
+                    'name' => $matchedCollection['label'],
+                    'href' => $matchedCollection['slug'] === 'gift-collections'
+                        ? '/gifts'
+                        : '/collections/' . $matchedCollection['slug'],
+                ]
+                : null,
         ]);
     }
 

@@ -3254,6 +3254,15 @@ html {
   gap: 0.55rem;
 }
 
+.journal-article__list--ordered {
+  list-style: decimal;
+}
+
+.journal-article__prose strong {
+  color: var(--color-burgundy-deep);
+  font-weight: 500;
+}
+
 .journal-article__cta {
   margin-top: 3rem;
   padding: clamp(1.4rem, 3vw, 2.2rem);

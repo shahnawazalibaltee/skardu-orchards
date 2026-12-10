@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import MainLayout from '../Layouts/MainLayout.vue';
 import ProductCard from '../Components/ProductCard.vue';
@@ -17,6 +17,7 @@ const props = defineProps({
 const page = usePage();
 const site = computed(() => page.props.site || {});
 const authUser = computed(() => page.props.auth?.user || null);
+const openCartDrawer = inject('openCartDrawer', null);
 
 const galleryImages = computed(() => {
     if (props.product.gallery && props.product.gallery.length) {
@@ -297,6 +298,9 @@ function addToBag(goToCheckout = false) {
                 if (!goToCheckout) {
                     justAdded.value = true;
                     window.setTimeout(() => { justAdded.value = false; }, 1800);
+                    if (typeof openCartDrawer === 'function') {
+                        openCartDrawer();
+                    }
                 }
             },
             onFinish: () => {

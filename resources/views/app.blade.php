@@ -34,8 +34,13 @@
     <link rel="canonical" href="{{ $seoData['canonical'] }}">
     <link rel="alternate" hreflang="en-PK" href="{{ $seoData['canonical'] }}">
     <link rel="alternate" hreflang="x-default" href="{{ $seoData['canonical'] }}">
-    <link rel="icon" type="image/png" href="/favicon.png">
-    <link rel="apple-touch-icon" href="/favicon.png">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
 
     @if (!empty($seoData['preload_image']))
     <link rel="preload" as="image" href="{{ $seoData['preload_image'] }}" fetchpriority="high">

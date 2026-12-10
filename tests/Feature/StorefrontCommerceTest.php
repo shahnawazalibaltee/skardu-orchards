@@ -301,6 +301,12 @@ class StorefrontCommerceTest extends TestCase
             ->assertStatus(200)
             ->getContent();
         $this->assertStringContainsString('"@type":"Article"', $articleHtml);
+
+        // Canonical URL helper strips www. so SEO authority never splits across www vs non-www
+        $this->assertEquals(
+            'https://skarduorchards.com/collections/dried-apricots',
+            \App\Services\SeoService::stripWww('https://www.skarduorchards.com/collections/dried-apricots')
+        );
     }
 
     public function test_promo_codes_custom_gift_box_and_public_order_tracking(): void

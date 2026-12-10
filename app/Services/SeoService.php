@@ -13,8 +13,8 @@ class SeoService
 {
     public static function share(array $overrides = []): void
     {
-        $baseUrl = rtrim(config('app.url', url('/')), '/');
-        $canonical = $overrides['canonical'] ?? url()->current();
+        $baseUrl = self::stripWww(rtrim(config('app.url', url('/')), '/'));
+        $canonical = self::stripWww($overrides['canonical'] ?? url()->current());
         $defaultTitle = 'SKARDU ORCHARDS — Premium Dried Fruits & Mountain Nuts from Baltistan';
         $defaultDescription = 'Shop naturally sun-dried unsulfured Halman apricots, hand-cracked Skardu mountain walnuts, white mulberries, sour cherries & linen gift boxes directly from Gilgit-Baltistan, Pakistan.';
 
@@ -58,9 +58,14 @@ class SeoService
     public static function absoluteUrl(string $path): string
     {
         if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
+            return self::stripWww($path);
         }
-        return url('/' . ltrim($path, '/'));
+        return self::stripWww(url('/' . ltrim($path, '/')));
+    }
+
+    public static function stripWww(string $url): string
+    {
+        return (string) preg_replace('#^(https?://)www\.#i', '$1', $url);
     }
 
     public static function breadcrumbSchema(array $items): array
@@ -224,7 +229,7 @@ class SeoService
 
     public static function articleSchema(array $post): array
     {
-        $baseUrl = rtrim(config('app.url', url('/')), '/');
+        $baseUrl = self::stripWww(rtrim(config('app.url', url('/')), '/'));
 
         return [
             '@type' => 'Article',
